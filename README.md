@@ -25,6 +25,9 @@ python -m pytest -q tests                                    # 네트워크·API
 해석 불가 버전, 브랜치 미나열, 필요한 속성 없음 → `under_investigation`. Prisma Access는 `dataplane_panos` 속성의 PAN-OS 버전으로 비교.
 `on Windows/Panorama` 한정 임계값은 `platform` 속성으로 비교. 권고에 규칙이 없으면 결과에 "구성 조건 미검증" 표시.
 
+## CI
+`.github/workflows/ci.yml` — push/PR 시 Python 3.12에서 `pip install -r requirements.txt` 후 `python -m pytest -q tests` 실행. 네트워크·API 키 불필요.
+
 ## 알려진 한계
 - 권고의 `product[]`에 없는 제품은 not_affected (예: 본문에서만 언급되는 Panorama).
 - 구성 조건은 `conditions.yaml`에 사람이 쓴 규칙만 검사(현재 CVE-2026-0342 1건).
