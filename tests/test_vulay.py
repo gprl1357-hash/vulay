@@ -77,6 +77,16 @@ def test_condition_mismatch_and_missing():
     assert "미검증" in mapping.judge_asset(a({}), rows, [])[1]
 
 
+def test_product_only_in_text_is_unknown():
+    rows = [dict(product="PAN-OS", branch="11.2", affected_raw="< 11.2.10-h20")]
+    pano = {"product": "Panorama", "version": "11.2.1", "attrs": {}}
+    assert mapping.judge_asset(pano, rows, [])[0] == "not_affected"
+    st, why = mapping.judge_asset(pano, rows, [], "affects PAN-OS firewalls and Panorama appliances")
+    assert st == "under_investigation" and "Panorama" in why
+    assert mapping.judge_asset(pano, rows, [], "Panoramas")[0] == "not_affected"  # 단어 경계
+    assert mapping.judge_customer([pano], rows, [], "Panorama")[0] == "under_investigation"
+
+
 def test_load_conditions_multi_cve_and_validation(tmp_path):
     f = tmp_path / "c.yaml"
     f.write_text("CVE-A:\n  - {attr: auth_method, contains: SAML}\nCVE-B:\n  - {attr: mgmt_exposed, equals: 'yes'}\n")

@@ -75,11 +75,13 @@ def _match(cond, val):
     return cond["equals"].lower() == val if "equals" in cond else cond["contains"].lower() in val
 
 
-def judge_asset(asset, rows, conds):
+def judge_asset(asset, rows, conds, text=""):
     """asset: {product, version, attrs{}} / rows: advisory_affected dict 목록 / conds: 이 권고의 조건 규칙 목록"""
     prod, attrs = asset["product"], {k.lower(): v for k, v in asset["attrs"].items()}
     prows = [r for r in rows if r["product"].lower() == prod.lower()]
     if not prows:
+        if re.search(rf"(?<!\w){re.escape(prod)}(?!\w)", text or "", re.I):  # 본문에만 언급된 제품은 단정하지 않는다
+            return UNK, f"{prod}는 영향 제품 목록에 없으나 권고 본문/영향 조건에서 언급됨 — 확인 필요"
         return NOT, f"{prod}는 이 권고의 영향 제품 목록에 없음"
     branched = [r for r in prows if r["branch"]]
     ver = asset["version"]
@@ -114,9 +116,9 @@ def judge_asset(asset, rows, conds):
 _RANK = {AFF: 2, UNK: 1, NOT: 0}
 
 
-def judge_customer(assets, rows, conds):
+def judge_customer(assets, rows, conds, text=""):
     """자산별 판정 중 가장 심각한 것이 고객 판정. (결과, 근거 문자열)"""
-    res = [judge_asset(a, rows, conds) for a in assets]
+    res = [judge_asset(a, rows, conds, text) for a in assets]
     if not res:
         return UNK, "등록된 자산 없음"
     return max((r for r, _ in res), key=_RANK.get), " | ".join(w for _, w in res)

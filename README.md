@@ -26,6 +26,6 @@ python -m pytest -q tests                                    # 네트워크·API
 `on Windows/Panorama` 한정 임계값은 `platform` 속성으로 비교. 권고에 규칙이 없으면 결과에 "구성 조건 미검증" 표시.
 
 ## 알려진 한계
-- 권고의 `product[]`에 없는 제품은 not_affected (예: 본문에서만 언급되는 Panorama).
+- 권고의 `product[]`에 없는 제품은 not_affected이나, 제목·요약·영향 조건 본문에 제품명이 나오면 under_investigation (예: 본문에서만 언급되는 Panorama).
 - 구성 조건은 `conditions.yaml`에 사람이 쓴 규칙만 검사(현재 CVE-2026-0342 1건).
 - 초안 검사는 입력에 없는 `숫자.숫자` 문자열을 경고로 표시하며 자동 수정하지 않는다.
