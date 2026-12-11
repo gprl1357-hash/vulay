@@ -77,6 +77,18 @@ def test_condition_mismatch_and_missing():
     assert "미검증" in mapping.judge_asset(a({}), rows, [])[1]
 
 
+def test_load_conditions_multi_cve_and_validation(tmp_path):
+    f = tmp_path / "c.yaml"
+    f.write_text("CVE-A:\n  - {attr: auth_method, contains: SAML}\nCVE-B:\n  - {attr: mgmt_exposed, equals: 'yes'}\n")
+    c = mapping.load_conditions(f)
+    assert set(c) == {"CVE-A", "CVE-B"} and c.get("CVE-C", []) == []  # 규칙 없는 권고는 [] → "구성 조건 미검증"
+    for bad in ("CVE-X:\n  - {attr: a}\n", "CVE-X:\n  - {attr: a, equals: b, contains: c}\n", "CVE-X: []\n"):
+        f.write_text(bad)
+        with pytest.raises(ValueError):
+            mapping.load_conditions(f)
+    assert "CVE-2026-0342" in mapping.load_conditions(portal.HERE / "conditions.yaml")
+
+
 # --- 포털 검증 ---
 class FakeSession:
     def __init__(self, responses):

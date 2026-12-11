@@ -14,7 +14,7 @@ st.set_page_config(page_title="Vulay", layout="wide")
 db = connect()
 seed(db)
 PORTAL = portal.load_portals()[0]
-CONDS = yaml.safe_load(open(portal.HERE / "conditions.yaml")) or {}
+CONDS = mapping.load_conditions(portal.HERE / "conditions.yaml")
 LABEL = {"affected": "🔴 affected", "not_affected": "🟢 not_affected", "under_investigation": "🟡 under_investigation"}
 
 page = st.sidebar.radio("메뉴", ["취약점·판정", "초안 검토", "고객사 등록", "카탈로그"])

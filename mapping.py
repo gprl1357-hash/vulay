@@ -1,9 +1,22 @@
 """결정론적 판정 (LLM 없음). 버전 범위 → 구성 조건. 결과: affected / not_affected / under_investigation."""
 import re
 
+import yaml
+
 AFF, NOT, UNK = "affected", "not_affected", "under_investigation"
 _VER = re.compile(r"^(\d+(?:\.\d+)*)(?:-[hc](\d+))?$")  # 10.2.7-h42, 6.3.3-c1199
 _CLAUSE = re.compile(r"^(<=|>=|<|>)\s*([0-9][^\s*]*)\*?(?:\s+on\s+(.+))?$")
+
+
+def load_conditions(path):
+    """conditions.yaml → {권고ID: [규칙]}. 형식이 틀린 규칙은 조용히 무시하지 않고 ValueError."""
+    data = yaml.safe_load(open(path)) or {}
+    for adv, rules in data.items():
+        ok = isinstance(rules, list) and rules and all(
+            isinstance(r, dict) and r.get("attr") and ("equals" in r) != ("contains" in r) for r in rules)
+        if not ok:
+            raise ValueError(f"conditions.yaml {adv}: 규칙은 attr + (equals 또는 contains 중 하나)의 목록이어야 함")
+    return data
 
 
 def parse_version(s):
