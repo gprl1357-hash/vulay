@@ -1,0 +1,109 @@
+"""결정론적 판정 (LLM 없음). 버전 범위 → 구성 조건. 결과: affected / not_affected / under_investigation."""
+import re
+
+AFF, NOT, UNK = "affected", "not_affected", "under_investigation"
+_VER = re.compile(r"^(\d+(?:\.\d+)*)(?:-[hc](\d+))?$")  # 10.2.7-h42, 6.3.3-c1199
+_CLAUSE = re.compile(r"^(<=|>=|<|>)\s*([0-9][^\s*]*)\*?(?:\s+on\s+(.+))?$")
+
+
+def parse_version(s):
+    m = _VER.match((s or "").strip())
+    if not m:
+        return None
+    nums = [int(x) for x in m.group(1).split(".")]
+    if len(nums) > 4:
+        return None
+    return tuple(nums + [0] * (4 - len(nums))) + (int(m.group(2) or 0),)
+
+
+def _cmp(op, a, b):
+    return {"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}[op]
+
+
+def version_status(ver, affected_raw, attrs):
+    """(상태, 근거). 상태: AFF/NOT/UNK"""
+    a = affected_raw.strip().rstrip("*").strip()
+    if a == "None":
+        return NOT, "권고상 영향 없음(None)"
+    if a == "All":
+        return AFF, "권고상 전 버전 영향(All)"
+    clauses = []
+    for part in affected_raw.split(","):
+        m = _CLAUSE.match(part.strip())
+        t = parse_version(m.group(2)) if m else None
+        if not m or t is None:
+            return UNK, f"영향 범위 형식을 해석할 수 없음: '{part.strip()}'"
+        clauses.append((m.group(1), t, m.group(2), m.group(3)))
+    plat = (attrs.get("platform") or "").lower()
+    if any(c[3] for c in clauses) and not plat:
+        return UNK, f"영향 범위에 플랫폼 한정이 있음({affected_raw}) — 속성 platform 필요"
+    clauses = [c for c in clauses if not c[3] or c[3].lower() == plat]
+    v = parse_version(ver)
+    if v is None:
+        return UNK, f"버전 '{ver}' 형식을 해석할 수 없음"
+    lows = [c for c in clauses if c[0] in (">", ">=")]
+    highs = [c for c in clauses if c[0] in ("<", "<=")]
+    if not all(_cmp(op, v, t) for op, t, _, _ in lows):
+        return NOT, f"{ver}는 하한({', '.join(c[0] + c[2] for c in lows)}) 밖"
+    if not highs:
+        return (AFF, f"{ver} ∈ {affected_raw}") if clauses else (NOT, "플랫폼 한정 조건에 해당하지 않음")
+    # 같은 브랜치(X.Y)에서 패치 번호가 같거나 큰 가장 가까운 임계값 하나와만 비교
+    cand = [c for c in highs if c[1][:2] == v[:2] and c[1][2] >= v[2]]
+    if not cand:
+        return NOT, f"{ver}는 이 브랜치의 모든 수정 버전보다 높음"
+    op, t, ts, _ = min(cand, key=lambda c: c[1])
+    if _cmp(op, v, t):
+        return AFF, f"{ver} {op} {ts} (수정 전)"
+    return NOT, f"{ver} ≥ {ts} (수정 버전 이상)"
+
+
+def _match(cond, val):
+    val = val.lower()
+    return cond["equals"].lower() == val if "equals" in cond else cond["contains"].lower() in val
+
+
+def judge_asset(asset, rows, conds):
+    """asset: {product, version, attrs{}} / rows: advisory_affected dict 목록 / conds: 이 권고의 조건 규칙 목록"""
+    prod, attrs = asset["product"], {k.lower(): v for k, v in asset["attrs"].items()}
+    prows = [r for r in rows if r["product"].lower() == prod.lower()]
+    if not prows:
+        return NOT, f"{prod}는 이 권고의 영향 제품 목록에 없음"
+    branched = [r for r in prows if r["branch"]]
+    ver = asset["version"]
+    if prod.lower() == "prisma access" and branched:
+        ver = attrs.get("dataplane_panos")
+        if not ver:
+            return UNK, "Prisma Access 판정에 필요한 속성 dataplane_panos(데이터플레인 PAN-OS 버전)가 없음"
+    use = prows
+    if branched:
+        pv = parse_version(ver)
+        if pv is None:
+            return UNK, f"버전 '{ver}' 형식을 해석할 수 없음"
+        br = f"{pv[0]}.{pv[1]}"
+        use = [r for r in prows if r["branch"] == br]
+        if not use:
+            return UNK, f"{prod} {br} 브랜치가 권고에 나열되지 않음"
+    st, why = version_status(ver, use[0]["affected_raw"], attrs)
+    why = f"{prod} {ver}: {why}"
+    if st != AFF:
+        return st, why
+    if not conds:
+        return AFF, why + " (구성 조건 미검증: 규칙 없음)"
+    miss = [c["attr"] for c in conds if not attrs.get(c["attr"].lower())]
+    bad = [c for c in conds if c["attr"].lower() not in miss and not _match(c, attrs[c["attr"].lower()])]
+    if bad:
+        return NOT, why + f"; 구성 조건 불일치: {bad[0]['attr']}={attrs[bad[0]['attr'].lower()]}"
+    if miss:
+        return UNK, why + f"; 구성 조건 판단에 필요한 속성 없음: {', '.join(miss)}"
+    return AFF, why + "; 구성 조건 충족: " + ", ".join(f"{c['attr']}={attrs[c['attr'].lower()]}" for c in conds)
+
+
+_RANK = {AFF: 2, UNK: 1, NOT: 0}
+
+
+def judge_customer(assets, rows, conds):
+    """자산별 판정 중 가장 심각한 것이 고객 판정. (결과, 근거 문자열)"""
+    res = [judge_asset(a, rows, conds) for a in assets]
+    if not res:
+        return UNK, "등록된 자산 없음"
+    return max((r for r, _ in res), key=_RANK.get), " | ".join(w for _, w in res)

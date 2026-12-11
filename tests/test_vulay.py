@@ -1,0 +1,208 @@
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).parent.parent))
+import advisories, catalog, draft, mapping, portal, seed  # noqa: E402
+from db import connect  # noqa: E402
+
+FX = Path(__file__).parent / "fixtures"
+PORTAL = portal.load_portals()[0]
+ITEM = json.loads((FX / "list_item.json").read_text())
+DETAIL = json.loads((FX / "detail.json").read_text())
+CONDS = {"CVE-2026-0342": [{"attr": "auth_method", "contains": "SAML"}]}
+
+
+@pytest.fixture
+def db(tmp_path):
+    d = connect(str(tmp_path / "t.db"))
+    adv, rows = advisories.normalize(ITEM, DETAIL, PORTAL["name"], "https://security.paloaltonetworks.com/json",
+                                     "https://security.paloaltonetworks.com/json/CVE-2026-0342", "2026-12-11T00:00:00+00:00")
+    advisories._save(d, adv, rows)
+    seed.seed(d)
+    return d
+
+
+def run_customers(db):
+    rows = [dict(r) for r in db.execute("SELECT * FROM advisory_affected WHERE advisory_id='CVE-2026-0342'")]
+    out = {}
+    for c in db.execute("SELECT * FROM customer ORDER BY id"):
+        assets = [{"product": a["product"], "version": a["version"],
+                   "attrs": {k: v for k, v in db.execute("SELECT key,value FROM asset_attr WHERE asset_id=?", (a["id"],))}}
+                  for a in db.execute("SELECT * FROM asset WHERE customer_id=?", (c["id"],))]
+        out[c["name"][:3]] = (*mapping.judge_customer(assets, rows, CONDS["CVE-2026-0342"]), assets, c)
+    return out
+
+
+# --- 매핑 ---
+def test_sample_verdicts(db):
+    r = run_customers(db)
+    assert r["샘플A"][0] == "affected"
+    assert r["샘플B"][0] == "not_affected"
+    assert r["샘플C"][0] == "under_investigation"
+    assert "dataplane_panos" in r["샘플C"][1] and "11.2.7-h26" in r["샘플A"][1]
+
+
+@pytest.mark.parametrize("ver,aff,exp", [
+    ("12.1.8", "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1", "affected"),
+    ("12.1.10-h6", "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1", "affected"),
+    ("12.1.10-h8", "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1", "not_affected"),
+    ("12.1.11", "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1", "affected"),
+    ("12.1.12", "< 12.1.11-h1", "not_affected"),
+    ("12.2.5", "< 12.2.4-h5", "not_affected"),
+    ("11.0.1", "None", "not_affected"),
+    ("11.0.1", "All*", "affected"),
+    ("6.3.2", "< 6.3.3 on Windows", "under_investigation"),
+    ("5.0.0", ">= 6.0.0, < 6.3.4", "not_affected"),
+    ("abc", "< 1.0.0", "under_investigation"),
+    ("1.0", "문장", "under_investigation"),
+])
+def test_version_status(ver, aff, exp):
+    assert mapping.version_status(ver, aff, {})[0] == exp
+
+
+def test_platform_qualifier():
+    assert mapping.version_status("6.3.2", "< 6.3.3 on Windows", {"platform": "windows"})[0] == "affected"
+    assert mapping.version_status("6.3.2", "< 6.3.3 on Windows", {"platform": "macos"})[0] == "not_affected"
+
+
+def test_condition_mismatch_and_missing():
+    rows = [dict(product="PAN-OS", branch="11.2", affected_raw="< 11.2.10-h20")]
+    a = lambda attrs: {"product": "PAN-OS", "version": "11.2.9", "attrs": attrs}
+    c = CONDS["CVE-2026-0342"]
+    assert mapping.judge_asset(a({"auth_method": "LDAP"}), rows, c)[0] == "not_affected"
+    assert mapping.judge_asset(a({}), rows, c)[0] == "under_investigation"
+    assert "미검증" in mapping.judge_asset(a({}), rows, [])[1]
+
+
+# --- 포털 검증 ---
+class FakeSession:
+    def __init__(self, responses):
+        self.responses, self.calls = responses, []
+
+    def get(self, url, **kw):
+        self.calls.append(url)
+        return self.responses[url]
+
+
+class R:
+    def __init__(self, status=200, loc=None, data=None):
+        self.status_code, self.headers, self._d = status, ({"Location": loc} if loc else {}), data
+
+    def raise_for_status(self): pass
+    def json(self): return self._d
+
+
+DOM = "security.paloaltonetworks.com"
+
+
+@pytest.mark.parametrize("url", [
+    "https://evil.example.com/json", "http://security.paloaltonetworks.com/json",
+    "https://security.paloaltonetworks.com.evil.com/json", "https://sub.security.paloaltonetworks.com/json",
+    "https://user@security.paloaltonetworks.com/json", "https://security.paloaltonetworks.com:8443/json"])
+def test_rejects_bad_urls(url):
+    with pytest.raises(portal.PortalError):
+        portal.get(url, DOM, FakeSession({}))
+
+
+def test_rejects_redirect_to_other_domain_and_http():
+    for loc in ("https://evil.example.com/x", "http://security.paloaltonetworks.com/x"):
+        s = FakeSession({f"https://{DOM}/json": R(302, loc)})
+        with pytest.raises(portal.PortalError):
+            portal.get(f"https://{DOM}/json", DOM, s)
+        assert s.calls == [f"https://{DOM}/json"]  # 리다이렉트 목적지로는 요청하지 않음
+
+
+def test_same_domain_redirect_ok():
+    s = FakeSession({f"https://{DOM}/a": R(301, "/b"), f"https://{DOM}/b": R(200, data=[1])})
+    assert portal.get(f"https://{DOM}/a", DOM, s)[0] == f"https://{DOM}/b"
+
+
+def test_collect_aborts_and_logs_on_redirect(db):
+    s = FakeSession({f"https://{DOM}/json": R(302, "https://evil.example.com/json")})
+    with pytest.raises(portal.PortalError):
+        advisories.collect(db, PORTAL, portal.make_fetcher(PORTAL, s))
+    from db import get_meta
+    assert "허용 도메인" in get_meta(db, "last_collect_error")
+
+
+# --- 카탈로그 ---
+def fake_fetch(table):
+    def f(path):
+        return path, table[path]
+    return f
+
+
+def test_catalog_cleans_and_dedups(tmp_path):
+    d = connect(str(tmp_path / "c.db"))
+    t = {"/api/v1/products": {"success": True, "data": ["Cloud NGFW", "Cloud NGFW ", "  PAN-OS", "Cortex  XDR", "Cortex XDR"]},
+         "/api/v1/products/Cloud%20NGFW": {"success": True, "data": []},
+         "/api/v1/products/Cloud%20NGFW%20": {"success": True, "data": []},
+         "/api/v1/products/%20%20PAN-OS": {"success": True, "data": ["11.2.1", "11.2.0"]}}
+    n, vs = catalog.sync(d, PORTAL, fake_fetch(t))
+    assert n == 3 and vs == {"Cloud NGFW": 0, "PAN-OS": 2}
+    assert [r[0] for r in d.execute("SELECT name FROM catalog_product ORDER BY name")] == ["Cloud NGFW", "Cortex XDR", "PAN-OS"]
+
+
+def test_catalog_preserved_on_structure_change_and_marks_missing(tmp_path):
+    d = connect(str(tmp_path / "c.db"))
+    good = {"/api/v1/products": {"success": True, "data": ["PAN-OS", "Old"]},
+            "/api/v1/products/PAN-OS": {"success": True, "data": ["1.0.0", "1.0.1"]}}
+    catalog.sync(d, PORTAL, fake_fetch(good))
+    before = [tuple(r) for r in d.execute("SELECT * FROM catalog_product")]
+    bad = {"/api/v1/products": {"success": True, "data": ["PAN-OS"]},
+           "/api/v1/products/PAN-OS": {"ok": True, "items": []}}  # 버전 API 구조 변경
+    with pytest.raises(catalog.CatalogError):
+        catalog.sync(d, PORTAL, fake_fetch(bad))
+    assert [tuple(r) for r in d.execute("SELECT * FROM catalog_product")] == before
+    with pytest.raises(catalog.CatalogError):
+        catalog.sync(d, PORTAL, fake_fetch({"/api/v1/products": {"success": True, "data": "x"}}))
+    # 사라진 항목은 삭제하지 않고 표시
+    catalog.sync(d, PORTAL, fake_fetch({"/api/v1/products": {"success": True, "data": ["PAN-OS"]},
+                                        "/api/v1/products/PAN-OS": {"success": True, "data": ["1.0.1"]}}))
+    assert d.execute("SELECT missing FROM catalog_product WHERE name='Old'").fetchone()[0] == 1
+    assert d.execute("SELECT missing FROM catalog_version WHERE version='1.0.0'").fetchone()[0] == 1
+
+
+# --- 정규화 ---
+def test_normalize_fields(db):
+    a = dict(db.execute("SELECT * FROM advisory").fetchone())
+    assert a["cwe"] == "CWE-347" and a["exploited"] == 1 and a["cvss_vector"].startswith("CVSS:4.0/")
+    assert a["cvss_score"] == 8.3 and len(a["sha256"]) == 64 and "SAML" in a["conditions_text"]
+    assert db.execute("SELECT count(*) FROM advisory_affected WHERE product='Prisma Access'").fetchone()[0] == 3
+
+
+# --- 초안 ---
+GOOD = "\n".join(["■ 취약점 개요\n- 11.2.7-h26 이전 버전 문제입니다.", "■ 영향받는 범위\n- x", "■ 귀사 영향 여부\n- x",
+                  "■ 현재 조치 상태\n- [확인 필요: 적용 여부]", "■ 요청 사항\n- x"])
+
+
+class FakeClient:
+    def __init__(self, text):
+        self.text, self.sent = text, None
+        self.messages = self
+
+    def create(self, **kw):
+        self.sent = kw
+        b = type("B", (), {"type": "text", "text": self.text})
+        return type("M", (), {"content": [b]})
+
+
+def test_draft_pipeline(db):
+    r = run_customers(db)
+    res, why, assets, cust = r["샘플A"]
+    adv = dict(db.execute("SELECT * FROM advisory").fetchone())
+    rows = [dict(x) for x in db.execute("SELECT * FROM advisory_affected")]
+    inp = draft.build_input(adv, rows, dict(cust), assets, res, why)
+    assert "garam@example.com" not in json.dumps(inp)  # 이메일은 LLM에 보내지 않음
+    cl = FakeClient(GOOD + "\n\n참고 URL: https://evil.example.com/")  # LLM이 쓴 URL은 버려진다
+    body = draft.finalize(draft.generate(inp, cl, "m"), adv["url"])
+    assert "garam@example.com" not in json.dumps(cl.sent) and "<advisory>" in cl.sent["messages"][0]["content"]
+    assert draft.check(body, inp, adv["url"]) == []
+    assert body.endswith("참고 URL: " + adv["url"]) and "evil.example.com" not in body
+    bad = draft.finalize(GOOD.replace("11.2.7-h26", "99.9.9-h1").replace("■ 요청 사항", "■ 기타"), adv["url"])
+    p = draft.check(bad, inp, adv["url"])
+    assert any("99.9.9-h1" in x for x in p) and any("요청 사항" in x for x in p)
+    assert any("참고 URL" in x for x in draft.check(GOOD + "\n\n참고 URL: https://x", inp, adv["url"]))

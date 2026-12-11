@@ -1,0 +1,31 @@
+# Vulay (prototype)
+Palo Alto Networks 보안권고 수집 → 고객 자산 매핑(코드 판정) → 메일 초안(Claude) → 검토·승인(.eml). 실제 발송 없음.
+
+## 실행
+```bash
+pip install -r requirements.txt && cp .env.example .env   # .env에 ANTHROPIC_API_KEY, CLAUDE_MODEL 입력
+streamlit run app.py
+python -m pytest -q tests                                    # 네트워크·API 없이 실행
+```
+화면 순서: 카탈로그 → "카탈로그 동기화" / 취약점·판정 → "권고 수집" → 권고 선택 → "판정 실행" → "초안 생성" / 초안 검토 → 승인 → .eml.
+
+## 파일
+`advisory_portals.yaml` 등록 포털(파일로만 편집) · `conditions.yaml` 권고별 구성 조건 규칙 · `portal.py` 도메인 검증 fetch ·
+`advisories.py` 수집/정규화 · `catalog.py` 카탈로그 동기화 · `mapping.py` 판정 · `draft.py` 초안 · `seed.py` 샘플 고객 · `app.py` 화면.
+
+## 확인한 포털 응답 구조 (2026-12-11 실제 호출, https://security.paloaltonetworks.com)
+- `GET /json` → 최근 권고 25건의 배열. 키: `ID,title,baseScore,baseSeverity,threatScore,threatSeverity,AV,AC,PR,UI,C,I,A,product[],version[],affected[],fixed[],affected_list[],work_around[],solution[],problem[],date,updated`.
+  `version[]·affected[]·fixed[]`는 인덱스 대응 병렬 배열. 값 예: `None`, `All*`, `< 12.1.10-h7*`, `>= 6.0.0, < 6.3.4`, `< 6.3.3 on Windows`, `>= 11.2.4-h26 (ETA: 12/16)`. `*`는 별표 각주(저장만 하고 판정에는 미사용). `version`이 없는 권고(예: PAN-SA-…)도 있다.
+- `GET /json/{ID}` → CVE JSON 5.0 (`containers.cna`): CWE(`problemTypes`), CVSS 4.0 벡터·`exploitMaturity`(`metrics`), 영향 조건 원문(`configurations`), `workarounds`, `exploits`.
+- `GET /api/v1/products` → `{"success":true,"data":[…94개]}`(공백 중복 있음), `GET /api/v1/products/{제품명}` → `{"success":true,"data":[버전…]}`. Cloud NGFW·Panorama·Strata Cloud Manager는 빈 배열.
+- 출처: 포털 응답 자체(공식 문서 페이지는 확인하지 않음 — 위 구조는 실제 응답에서 추출).
+
+## 판정 규칙 (mapping.py)
+제품 일치 → 버전 → 구성 조건. 버전은 같은 `X.Y` 브랜치에서 패치 번호가 같거나 큰 가장 가까운 `<` 임계값 하나와만 비교.
+해석 불가 버전, 브랜치 미나열, 필요한 속성 없음 → `under_investigation`. Prisma Access는 `dataplane_panos` 속성의 PAN-OS 버전으로 비교.
+`on Windows/Panorama` 한정 임계값은 `platform` 속성으로 비교. 권고에 규칙이 없으면 결과에 "구성 조건 미검증" 표시.
+
+## 알려진 한계
+- 권고의 `product[]`에 없는 제품은 not_affected (예: 본문에서만 언급되는 Panorama).
+- 구성 조건은 `conditions.yaml`에 사람이 쓴 규칙만 검사(현재 CVE-2026-0342 1건).
+- 초안 검사는 입력에 없는 `숫자.숫자` 문자열을 경고로 표시하며 자동 수정하지 않는다.

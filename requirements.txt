@@ -1,0 +1,6 @@
+streamlit
+pyyaml
+requests
+anthropic
+python-dotenv
+pytest

@@ -1,0 +1,8 @@
+# 등록된 보안권고 포털. 여기에 없는 곳에서는 어떤 것도 수집하지 않는다. 파일로만 편집.
+portals:
+  - name: Palo Alto Networks Security Advisories
+    vendor: Palo Alto Networks
+    url: https://security.paloaltonetworks.com/
+    allowed_domain: security.paloaltonetworks.com
+    format: json
+    enabled: true
