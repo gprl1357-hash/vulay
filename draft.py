@@ -74,12 +74,23 @@ def finalize(body, advisory_url):
 
 
 def check(body, inp, advisory_url):
-    """문제 목록(빈 리스트면 통과): 섹션 누락, 입력에 없는 버전 문자열, 참고 URL 불일치"""
+    """문제 목록(빈 리스트면 통과): 섹션 누락, 입력에 없는 버전·CVE ID·URL, 다른 심각도, 참고 URL 불일치"""
     problems = [f"섹션 누락: {s}" for s in SECTIONS if s not in body]
     src = json.dumps(inp, ensure_ascii=False)
     for tok in sorted(set(re.findall(r"\d+\.\d+(?:\.\d+)*(?:-[hc]\d+)?", body))):
         if tok not in src:
             problems.append(f"입력에 없는 버전/숫자: {tok}")
+    for cve in sorted(set(re.findall(r"CVE-\d{4}-\d{4,}", body))):
+        if cve not in src:
+            problems.append(f"입력에 없는 CVE ID: {cve}")
+    sev = str(inp["advisory"].get("severity") or "").upper()
+    for w in sorted(set(re.findall(r"\b(?:CRITICAL|HIGH|MEDIUM|LOW)\b", body))):
+        if w != sev:
+            problems.append(f"입력의 심각도({sev or '없음'})와 다른 심각도: {w}")
+    for u in sorted(set(re.findall(r"https?://[^\s)>\]]+", body))):
+        u = u.rstrip(".,;")
+        if u != advisory_url and u not in src:
+            problems.append(f"입력에 없는 URL: {u}")
     if not body.rstrip().endswith(f"참고 URL: {advisory_url}"):
         problems.append("참고 URL이 출처 기록과 다름")
     return problems

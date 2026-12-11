@@ -228,3 +228,15 @@ def test_draft_pipeline(db):
     p = draft.check(bad, inp, adv["url"])
     assert any("99.9.9-h1" in x for x in p) and any("요청 사항" in x for x in p)
     assert any("참고 URL" in x for x in draft.check(GOOD + "\n\n참고 URL: https://x", inp, adv["url"]))
+
+
+def test_check_cve_severity_url(db):
+    r = run_customers(db)
+    res, why, assets, cust = r["샘플A"]
+    adv = dict(db.execute("SELECT * FROM advisory").fetchone())
+    inp = draft.build_input(adv, [], dict(cust), assets, res, why)
+    ok = draft.finalize(GOOD + f"\n- {adv['id']} 심각도 {adv['cvss_severity']}", adv["url"])
+    assert draft.check(ok, inp, adv["url"]) == []
+    bad = draft.finalize(GOOD + "\n- CVE-1999-0001 LOW https://evil.example.com/x.", adv["url"])
+    p = " ".join(draft.check(bad, inp, adv["url"]))
+    assert "CVE-1999-0001" in p and "LOW" in p and "https://evil.example.com/x" in p
