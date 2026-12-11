@@ -1,5 +1,77 @@
 # 권고별 구성 조건 규칙 (사람이 권고 원문 조건 문장을 읽고 작성). 규칙이 없는 권고는 "조건 미검증"으로 표시된다.
-# 각 항목: attr 키가 고객 자산 속성에 있어야 하며 contains(부분 일치) 또는 equals(완전 일치)를 만족해야 한다. 대소문자 무시.
-CVE-2026-0342:
+# 근거는 모두 2026-12-11에 받은 GET /json/{ID}의 containers.cna.configurations(구성) 또는 descriptions(본문 문장).
+#
+# 항목 종류 (한 권고의 목록은 AND, 판단 불가 속성이 있으면 under_investigation):
+#   - attr: <속성키>  + contains: <부분일치> | equals: <완전일치> | enabled: true|false   (대소문자 무시)
+#       enabled: yes/no·true/false·on/off·enabled/disabled·1/0 만 해석하고, 그 밖의 값은 추측하지 않고 판단 불가로 둔다.
+#   - any: [leaf, leaf, …]   leaf 중 하나라도 충족하면 충족 (원문이 "A 또는 B"일 때)
+#   - panorama: true|false   본문이 Panorama 적용 여부를 명시한 경우. 이 항목이 없고 PAN-OS 행에도 'on Panorama' 한정이 없으면
+#                            Panorama 자산(제품 Panorama 또는 PAN-OS platform=Panorama)은 under_investigation.
+
+CVE-2026-0342:           # configurations: "any SAML Authentication Profile configured and active"; descriptions: Panorama 포함
   - attr: auth_method
     contains: SAML
+  - panorama: true       # configurations: "all PAN-OS firewalls and Panorama appliances"
+
+CVE-2026-0343:           # descriptions: "applicable to PAN-OS software on PA-Series and VM-Series firewalls and on Panorama"
+  - panorama: true
+
+CVE-2026-123633:         # configurations: "enable HTTP/2 on PAN-OS and Panorama"
+  - attr: http2
+    enabled: true
+  - panorama: true
+
+CVE-2026-0331:           # descriptions: "Panorama is not affected by this vulnerability."
+  - panorama: false
+
+CVE-2026-0329:           # configurations: IKE Gateway 인증서 인증+CRL/OCSP 확인, 또는 DNS Proxy 활성 (둘 중 하나). descriptions: Panorama 영향 없음
+  - any:
+      - attr: ike_cert_revocation_check   # 활성 IKE Gateway가 인증서 인증을 쓰고 CRL 또는 OCSP 확인이 켜져 있음
+        enabled: true
+      - attr: dns_proxy
+        enabled: true
+  - panorama: false
+
+CVE-2026-0328:           # configurations: "enable use of third-party VPN clients with the Global Protect Gateway or Portal"
+  - attr: third_party_vpn
+    enabled: true
+  - panorama: false      # descriptions: "Panorama, Cloud NGFW, and Prisma Access are not affected"
+
+CVE-2026-0327:           # configurations: GlobalProtect gateway의 인증 프로필이 RADIUS를 쓰고 "지원되는 인증 챌린지"를 발행할 때.
+  - attr: gp_gateway_auth   # 챌린지 발행 여부는 속성으로 검증하지 않는다(필요조건인 RADIUS만 검사 — 충족 시에도 잔여 확인 필요).
+    contains: RADIUS
+  - panorama: false      # descriptions: "Cloud NGFW and Panorama are not affected"
+
+CVE-2026-0326:           # configurations: SCTP 활성, 또는 DNS Proxy 활성, 또는 IPv6 인터페이스의 OSPFv3 활성 (셋 중 하나)
+  - any:
+      - attr: sctp
+        enabled: true
+      - attr: dns_proxy
+        enabled: true
+      - attr: ospfv3_ipv6
+        enabled: true
+  - panorama: false      # descriptions: "Panorama and Prisma Access are not affected"
+
+CVE-2026-0325:           # configurations: "applicable only to PAN-OS firewall configurations with a GlobalProtect gateway enabled"
+  - attr: globalprotect_gateway
+    enabled: true
+
+# Idira PAM Self-Hosted (PVWA 인증 방식에 따른 조건; 속성 auth_method는 PVWA에 설정된 인증 방식 목록)
+CVE-2026-0339:           # configurations: "only impacted if FIDO authentication is enabled on PVWA"
+  - attr: auth_method
+    contains: FIDO
+CVE-2026-0334:           # configurations: "only impacted if PKI authentication is enabled on PVWA"
+  - attr: auth_method
+    contains: PKI
+CVE-2026-0332:           # configurations: "only impacted if PVWA is configured to use SAML authentication"
+  - attr: auth_method
+    contains: SAML
+CVE-2026-0338:           # configurations: "only impacted if the deployment automation was used in the installation and deployment of the PVWA"
+  - attr: deployment_automation
+    enabled: true
+CVE-2026-0337:           # configurations: 위와 같음 (PSM)
+  - attr: deployment_automation
+    enabled: true
+CVE-2026-0336:           # configurations: 위와 같음 (Digital Vault)
+  - attr: deployment_automation
+    enabled: true

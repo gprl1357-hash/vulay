@@ -10,10 +10,27 @@ from db import set_meta
 from portal import PortalError
 
 
-def split_branch(label):
-    """'PAN-OS 12.1' -> ('PAN-OS','12.1'); 'Cloud NGFW' -> ('Cloud NGFW','')"""
-    m = re.match(r"^(.*?)\s+(\d+(?:\.\d+)*)$", label.strip())
-    return (m.group(1), m.group(2)) if m else (label.strip(), "")
+def split_branch(label, products=()):
+    """권고 version[] 라벨 → (제품, 브랜치).
+    'PAN-OS 12.1' -> ('PAN-OS','12.1'); 'Cloud NGFW' -> ('Cloud NGFW','').
+    products(권고의 product[])가 주어지면 가장 긴 접두 일치 제품명을 쓰고 나머지는 구성요소 표기로 본다:
+    'Idira PAM Self-Hosted - Digital Vault 15.2' -> ('Idira PAM Self-Hosted','15.2').
+    끝 숫자가 전부 0('… 0')이면 브랜치 없음(''), 3개 이상이면 앞 두 개만(X.Y) 브랜치로 쓴다."""
+    label = label.strip()
+    for p in sorted(products, key=len, reverse=True):
+        if label == p or label.startswith(p + " "):
+            product, rest = p, label[len(p):].strip()
+            break
+    else:
+        m = re.match(r"^(.*?)\s+(\d+(?:\.\d+)*)$", label)
+        product, rest = (m.group(1), m.group(2)) if m else (label, "")
+    m = re.search(r"(?:^|\s)(\d+(?:\.\d+)*)$", rest)
+    if not m:
+        return product, ""
+    parts = m.group(1).split(".")
+    if all(int(x) == 0 for x in parts):
+        return product, ""
+    return product, ".".join(parts[:2]) if len(parts) > 2 else m.group(1)
 
 
 def _cvss(c):
@@ -58,10 +75,16 @@ def normalize(item, detail, portal_name, list_url, detail_url, now):
         raw_json=raw,
     )
     rows = []
+    products = item.get("product") or []
     for label, aff, fix in zip(item.get("version", []), item.get("affected", []), item.get("fixed", [])):
-        product, branch = split_branch(label)
+        product, branch = split_branch(label, products)
         rows.append(dict(advisory_id=adv_id, product=product, branch=branch, affected_raw=aff, fixed_raw=fix,
                          star=int("*" in aff), eta=int("ETA" in fix)))
+    # 버전 행이 없는 제품(PAN-SA류 등)은 빈 affected_raw 행으로 남겨 판정이 not_affected가 아닌 under_investigation이 되게 한다
+    have = {r["product"] for r in rows}
+    for p in products:
+        if p not in have:
+            rows.append(dict(advisory_id=adv_id, product=p, branch="", affected_raw="", fixed_raw="", star=0, eta=0))
     return adv, rows
 
 

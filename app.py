@@ -124,7 +124,7 @@ elif page == "취약점·판정":
         rows = [dict(r) for r in db.execute("SELECT * FROM advisory_affected WHERE advisory_id=?", (sel,))]
         if st.button("판정 실행"):
             for c in db.execute("SELECT * FROM customer"):
-                res, why = mapping.judge_customer(assets_of(c["id"]), rows, CONDS.get(sel, []))
+                res, why = mapping.judge_customer(assets_of(c["id"]), rows, CONDS.get(sel, []), a["title"])
                 db.execute("INSERT OR REPLACE INTO verdict VALUES(?,?,?,?,?)", (sel, c["id"], res, why, draft.now()))
             db.commit()
         for v in db.execute("SELECT v.*, c.name FROM verdict v JOIN customer c ON c.id=v.customer_id WHERE advisory_id=?", (sel,)):

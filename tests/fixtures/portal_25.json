@@ -1,0 +1,1212 @@
+{
+ "_note": "GET https://security.paloaltonetworks.com/json 와 /json/{ID} 응답(2026-12-11)에서 판정에 쓰는 필드만 발췌. description은 전문, configurations는 앞 600자.",
+ "advisories": [
+  {
+   "list": {
+    "ID": "CVE-2026-0343",
+    "title": "PAN-OS: Authenticated Remote Code Execution (RCE)",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h5",
+     "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1",
+     "< 11.2.4-h26, < 11.2.7-h26, < 11.2.10-h20, < 11.2.13-h7, < 11.2.16-h4",
+     "< 11.1.4-h41, < 11.1.6-h43, < 11.1.7-h15, < 11.1.10-h39, < 11.1.13-h19, < 11.1.16-h8",
+     "< 10.2.7-h42, < 10.2.10-h46, < 10.2.13-h30, < 10.2.16-h15, < 10.2.18-h16",
+     "None"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h5",
+     ">= 12.1.4-h16 (ETA: 12/16), >= 12.1.7-h16 (ETA: 12/16), >= 12.1.10-h7, >= 12.1.11-h1",
+     ">= 11.2.4-h26 (ETA: 12/16), >= 11.2.7-h26, >= 11.2.10-h20 (ETA: 12/16), >= 11.2.13-h7 (ETA: 12/16), >= 11.2.16-h4",
+     ">= 11.1.4-h41 (ETA: 12/16), >= 11.1.6-h43, >= 11.1.7-h15 (ETA: 12/16), >= 11.1.10-h39 (ETA: 12/16), >= 11.1.13-h19 (ETA: 12/16), >= 11.1.16-h8",
+     ">= 10.2.7-h42 (ETA: 12/16), >= 10.2.10-h46, >= 10.2.13-h30 (ETA: 12/16), >= 10.2.16-h15 (ETA: 12/16), >= 10.2.18-h16",
+     "All"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A remote code execution (RCE) vulnerability in the Palo Alto Networks PAN-OS® software enables an authenticated administrator with network access to execute arbitrary code with root privileges.\n\nThe security risk posed by this issue is minimized by restricting access to the management interface to only trusted internal IP addresses according to our recommended best practice deployment guidelines (https://docs.paloaltonetworks.com/best-practices/10-1/administrative-access-best-practices/administrative-access-best-practices/deploy-administrative-access-best-practices#id2f3da1a1-21d4-4b15-917b-f3602ff20ba1).\n\n\nThis issue is applicable to PAN-OS software on PA-Series and VM-Series firewalls and on Panorama (virtual and M-Series).\n\nCloud NGFW and Prisma® Access are not affected by this vulnerability."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0342",
+    "title": "PAN-OS: Improper Signature Validation Vulnerability",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access 12.1",
+     "Prisma Access 11.2",
+     "Prisma Access 10.2"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h5",
+     "< 12.1.4-h16, < 12.1.7-h16, < 12.1.10-h7, < 12.1.11-h1",
+     "< 11.2.4-h26, < 11.2.7-h26, < 11.2.10-h20, < 11.2.13-h7, < 11.2.16-h4",
+     "< 11.1.4-h41, < 11.1.6-h43, < 11.1.7-h15, < 11.1.10-h39, < 11.1.13-h19, < 11.1.16-h8",
+     "< 10.2.7-h42, < 10.2.10-h46, < 10.2.13-h30, < 10.2.16-h15, < 10.2.18-h16",
+     "< 12.1.10-h7*",
+     "< 11.2.7-h26*",
+     "< 10.2.10-h46*"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h5",
+     ">= 12.1.4-h16 (ETA: 12/16), >= 12.1.7-h16 (ETA: 12/16), >= 12.1.10-h7, >= 12.1.11-h1",
+     ">= 11.2.4-h26 (ETA: 12/16), >= 11.2.7-h26, >= 11.2.10-h20 (ETA: 12/16), >= 11.2.13-h7 (ETA: 12/16), >= 11.2.16-h4",
+     ">= 11.1.4-h41 (ETA: 12/16), >= 11.1.6-h43, >= 11.1.7-h15 (ETA: 12/16), >= 11.1.10-h39 (ETA: 12/16), >= 11.1.13-h19 (ETA: 12/16), >= 11.1.16-h8",
+     ">= 10.2.7-h42 (ETA: 12/16), >= 10.2.10-h46, >= 10.2.13-h30 (ETA: 12/16), >= 10.2.16-h15 (ETA: 12/16), >= 10.2.18-h16",
+     ">= 12.1.10-h7*",
+     ">= 11.2.7-h26*",
+     ">= 10.2.10-h46*"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An improper validation vulnerability in the SAML authentication feature of Palo Alto Networks PAN-OS® software allows an unauthenticated user to cause a denial of service (DoS) by sending a specially crafted SAML response or to make unauthorized requests from the firewall to internal services. Repeated attempts to trigger this issue cause the firewall to reboot and enter maintenance mode.\n\nThis issue is applicable to PAN-OS software on PA-Series and VM-Series firewalls and on Panorama (virtual and M-Series).\n\nThe security risk posed by this issue is partially minimized if you secure access to the management interface (https://docs.paloaltonetworks.com/best-practices/10-1/administrative-access-best-practices/administrative-access-best-practices/deploy-administrative-access-best-practices#id2f3da1a1-21d4-4b15-917b-f3602ff20ba1) and the User-ID™ Authentication Portal (https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA14u000000CqbiCAC) (also known as Captive Portal) by restricting access to only trusted internal IP addresses.\n\nCloud NGFW is not affected by this vulnerability.\n\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue impacts all PAN-OS firewalls and Panorama appliances that have any SAML Authentication Profile configured and active on the device.\n\nAn appliance is exposed if all of the following conditions are met:\n\n\n\n 1. SAML Authentication Profile Configured:\n    * At least one SAML Authentication Profile is configured on the firewall or Panorama appliance (Device > Authentication Profile (https://docs.paloaltonetworks.com/ngfw/administration/authentication/configure-saml-authentication), with TYPE set to SAML).  \n 2. Assigned to Any Active Service or Interface:\n    * The SAML authentication pr"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0341",
+    "title": "Idira Secrets Manager: Improper Check for Unusual or Exceptional Conditions Vulnerability",
+    "product": [
+     "Idira Secrets Manager"
+    ],
+    "version": [
+     "Idira Secrets Manager - Central Credential Provider, Credential Provider 15.2",
+     "Idira Secrets Manager - Central Credential Provider, Credential Provider 14.2"
+    ],
+    "affected": [
+     "< 15.2.1",
+     "< 14.2.8"
+    ],
+    "fixed": [
+     ">= 15.2.1",
+     ">= 14.2.8"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An improper check for unusual or exceptional conditions vulnerability in the Idira Secrets Manager Credential Provider and Central Credential Provider enables an application to continue retrieving credentials after an administrator has restricted its access."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0340",
+    "title": "Idira PAM Self-Hosted: Authenticated Remote Code Execution",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Digital Vault 15.2",
+     "Idira PAM Self-Hosted - Digital Vault 15.0",
+     "Idira PAM Self-Hosted - Digital Vault 14.6",
+     "Idira PAM Self-Hosted - Digital Vault 14.2",
+     "Idira PAM Self-Hosted - Digital Vault 14.0"
+    ],
+    "affected": [
+     "< 15.2.5",
+     "All",
+     "< 14.6.10",
+     "< 14.2.12",
+     "< 14.0.13"
+    ],
+    "fixed": [
+     ">= 15.2.5",
+     "None",
+     ">= 14.6.10",
+     ">= 14.2.12",
+     ">= 14.0.13"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A deserialization of untrusted data vulnerability in the Idira PAM Self-Hosted Digital Vault enables an authenticated user with low privileges to execute arbitrary code on the Vault server."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0339",
+    "title": "Idira PAM Self-Hosted - Digital Vault: Improper Authorization",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Digital Vault 15.2",
+     "Idira PAM Self-Hosted - Digital Vault 15.0",
+     "Idira PAM Self-Hosted - Digital Vault 14.6"
+    ],
+    "affected": [
+     "< 15.2.5",
+     "All",
+     "< 14.6.10"
+    ],
+    "fixed": [
+     ">= 15.2.5",
+     "None",
+     ">= 14.6.10"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An improper authorization vulnerability in the Idira PAM Self-Hosted Digital Vault enables an authenticated user with low privileges to sign in with elevated privileges."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if FIDO authentication is enabled on PVWA."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0338",
+    "title": "Idira PAM Self-Hosted - PVWA: Sensitive Information Disclosure in Deployment Logs",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) Deployment Automation 15.2",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) Deployment Automation 15.0",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) Deployment Automation 14.6",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) Deployment Automation 14.2",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) Deployment Automation 14.0"
+    ],
+    "affected": [
+     "< 15.2.4",
+     "All",
+     "< 14.6.7",
+     "< 14.2.9",
+     "< 14.0.11"
+    ],
+    "fixed": [
+     ">= 15.2.4",
+     "None",
+     ">= 14.6.7",
+     ">= 14.2.9",
+     ">= 14.0.11"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A sensitive information disclosure vulnerability in the deployment automation for Idira PAM Self-Hosted Password Vault Web Access (PVWA) enables a user with access to server logs to view sensitive information."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if the deployment automation was used in the installation and deployment of the PVWA."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0337",
+    "title": "Idira PAM Self-Hosted - PSM: Sensitive Information Disclosure in Deployment Logs",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Privileged Session Manager (PSM) 15.2",
+     "Idira PAM Self-Hosted - Privileged Session Manager (PSM) 15.0",
+     "Idira PAM Self-Hosted - Privileged Session Manager (PSM) 14.6",
+     "Idira PAM Self-Hosted - Privileged Session Manager (PSM) 14.2",
+     "Idira PAM Self-Hosted - Privileged Session Manager (PSM) 14.0"
+    ],
+    "affected": [
+     "< 15.2.3",
+     "All",
+     "< 14.6.6",
+     "< 14.2.6",
+     "< 14.0.6"
+    ],
+    "fixed": [
+     ">= 15.2.3",
+     "None",
+     ">= 14.6.6",
+     ">= 14.2.6",
+     ">= 14.0.6"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A sensitive information disclosure vulnerability in the deployment automation for Idira PAM Self-Hosted Privileged Session Manager (PSM) enables a user with access to server logs to view sensitive information."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if the deployment automation was used in the installation and deployment of the PSM."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0336",
+    "title": "Idira PAM Self-Hosted - Digital Vault: Sensitive Information Disclosure in Deployment Logs",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Digital Vault 15.2",
+     "Idira PAM Self-Hosted - Digital Vault 15.0",
+     "Idira PAM Self-Hosted - Digital Vault 14.6",
+     "Idira PAM Self-Hosted - Digital Vault 14.2",
+     "Idira PAM Self-Hosted - Digital Vault 14.0"
+    ],
+    "affected": [
+     "< 15.2.6",
+     "All",
+     "< 14.6.11",
+     "< 14.2.13",
+     "< 14.0.14"
+    ],
+    "fixed": [
+     ">= 15.2.6",
+     "None",
+     ">= 14.6.11",
+     ">= 14.2.13",
+     ">= 14.0.14"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A sensitive information disclosure vulnerability in the deployment automation for Idira PAM Self-Hosted Digital Vault enables a user with access to server logs to view sensitive information."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if the deployment automation was used in the installation and deployment of the Digital Vault."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0335",
+    "title": "Idira PAM Self-Hosted- Digital Vault: Improper Authorization Vulnerability",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Digital Vault 15.2",
+     "Idira PAM Self-Hosted - Digital Vault 15.0",
+     "Idira PAM Self-Hosted - Digital Vault 14.6",
+     "Idira PAM Self-Hosted - Digital Vault 14.2",
+     "Idira PAM Self-Hosted - Digital Vault 14.0"
+    ],
+    "affected": [
+     "< 15.2.5",
+     "All",
+     "< 14.6.10",
+     "< 14.2.12",
+     "< 14.0.13"
+    ],
+    "fixed": [
+     ">= 15.2.5",
+     "None",
+     ">= 14.6.10",
+     ">= 14.2.12",
+     ">= 14.0.13"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An improper authorization vulnerability in the Idira PAM Self-Hosted Digital Vault enables an authenticated user with low privileges to capture the credentials of other users."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0334",
+    "title": "Idira PAM Self-Hosted - Digital Vault: Improper Authorization Vulnerability in PKI Implementation",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Digital Vault 15.2",
+     "Idira PAM Self-Hosted - Digital Vault 15.0",
+     "Idira PAM Self-Hosted - Digital Vault 14.6",
+     "Idira PAM Self-Hosted - Digital Vault 14.2",
+     "Idira PAM Self-Hosted - Digital Vault 14.0"
+    ],
+    "affected": [
+     "< 15.2.6",
+     "All",
+     "< 14.6.11",
+     "< 14.2.13",
+     "< 14.0.14"
+    ],
+    "fixed": [
+     ">= 15.2.6",
+     "None",
+     ">= 14.6.11",
+     ">= 14.2.13",
+     ">= 14.0.14"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An improper authorization vulnerability in the Idira PAM Self-Hosted Digital Vault enables an authenticated Vault user with low privileges to leverage their certificate to elevate privileges or impersonate another user."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if PKI authentication is enabled on PVWA."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0333",
+    "title": "Idira Secrets Manager: Man-in-the-Middle Code Execution on Windows",
+    "product": [
+     "Idira Secrets Manager"
+    ],
+    "version": [
+     "Idira Secrets Manager - Credential Provider, Central Credential Provider 15.2",
+     "Idira Secrets Manager - Credential Provider, Central Credential Provider 14.2"
+    ],
+    "affected": [
+     "< 15.2.1 on Windows",
+     "< 14.2.8 on Windows"
+    ],
+    "fixed": [
+     ">= 15.2.1 on Windows",
+     ">= 14.2.8 on Windows"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An integrity check bypass vulnerability in the Idira Secrets Manager Credential Provider and Central Credential Provider installer on Windows may enable an attacker with a man-in-the-middle (MitM) position during installation to execute arbitrary code with elevated privileges."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0332",
+    "title": "Idira PAM Self-Hosted: Session Fixation Vulnerability in SAML Login",
+    "product": [
+     "Idira PAM Self-Hosted"
+    ],
+    "version": [
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) 15.2",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) 15.0",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) 14.6",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) 14.2",
+     "Idira PAM Self-Hosted - Password Vault Web Access (PVWA) 14.0"
+    ],
+    "affected": [
+     "< 15.2.4",
+     "All",
+     "< 14.6.7",
+     "< 14.2.9",
+     "< 14.0.11"
+    ],
+    "fixed": [
+     ">= 15.2.4",
+     "None",
+     ">= 14.6.7",
+     ">= 14.2.9",
+     ">= 14.0.11"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "When configured using SAML, a session fixation vulnerability in Idira PAM Self-Hosted Password Vault Web Access (PVWA) enables an unauthenticated attacker to impersonate a legitimate authorized user and perform actions as that user. This requires the legitimate user to first click on a malicious link provided by the attacker."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are only impacted if PVWA is configured to use SAML authentication."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "PAN-SA-2026-0016",
+    "title": "Chromium: Monthly Vulnerability Update (December 2026)",
+    "product": [
+     "Prisma Browser"
+    ],
+    "version": [
+     "Prisma Browser"
+    ],
+    "affected": [
+     "< 157.19.5.51"
+    ],
+    "fixed": [
+     ">= 158.19.5.89"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "Palo Alto Networks incorporated the following Chromium security fixes into our products:\n\n * https://chromereleases.googleblog.com/2025/10/stable-channel-update-for-desktop_28.html\n   "
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "PAN-SA-2026-0015",
+    "title": "Security Bulletin: OSS CVEs Fixed in PAN-OS",
+    "product": [
+     "PAN-OS"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "The Palo Alto Networks Product Security Assurance team has evaluated the following open source software (OSS) CVEs that affect PAN-OS and has fixed them in PAN-OS. The fixed version varies by CVE and by PAN-OS release, as shown in the table below."
+       }
+      ],
+      "configurations": []
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-123633",
+    "title": "Portfolio Status: Impact of NGINX Vulnerabilities (CVE-2026-123633, CVE-2026-123007) on Palo Alto Networks Products",
+    "product": [
+     "PAN-OS"
+    ],
+    "version": [
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2"
+    ],
+    "affected": [
+     "< 12.2.4-h3",
+     ">= 12.1.5, < 12.1.7-h15, < 12.1.10-h6",
+     ">= 11.2.8, < 11.2.10-h19, < 11.2.13-h6, < 11.2.16-h3",
+     "None",
+     "None"
+    ],
+    "fixed": [
+     ">= 12.2.4-h3",
+     "< 12.1.5, >= 12.1.7-h15, >= 12.1.10-h6",
+     "< 11.2.8, >= 11.2.10-h19, >= 11.2.13-h6, >= 11.2.16-h3",
+     "All",
+     "All"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "Palo Alto Networks is aware of the two Critical Severity vulnerabilities in NGINX: CVE-2026-123633, CVE-2026-123007.\n\nCVE-2026-123633 is a use-after-free vulnerability in NGINX HTTP/2 proxy handling where active connections fail to clear their reusable state. When worker connection slots run low, NGINX can prematurely close and free memory for connections still actively proxying requests to upstream servers. This allows an unauthenticated remote attacker to crash worker processes or execute arbitrary code.\n\nCVE-2026-123007 is an integer underflow vulnerability in NGINX HTTP/2 flow control where the flow-control window can exceed its allowed threshold. A remote unauthenticated attacker can send malicious HTTP/2 traffic to trigger a heap-based buffer overflow, crashing the worker process or executing arbitrary code.\n\nPalo Alto Networks has completed its assessment and remediation for this NGINX vulnerability. Only on-premise products are called out below; any on-premise product not listed has been reviewed and determined to be unaffected. For cloud offerings, refer to the SaaS Products (No Customer Action Required) section.\n\n\n\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue only impacts customers who enable HTTP/2 (https://docs.paloaltonetworks.com/pan-os/11-1/pan-os-networking-admin/manage-http-2-network-support) on PAN-OS and Panorama. This does not impact customers who don’t have the HTTP/2 (https://docs.paloaltonetworks.com/pan-os/11-1/pan-os-networking-admin/manage-http-2-network-support) option enabled.\n"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-114938",
+    "title": "Portfolio Status: Impact of Java Vulnerability (CVE-2026-114938) on Palo Alto Networks Products",
+    "product": [
+     "Idira - Remote Access Connector",
+     "Idira - Remote Access Connector CLI",
+     "Idira - Secure Access with an HTML5 Gateway (On-Prem)",
+     "Idira - Privilege Threat Analytics"
+    ],
+    "version": [
+     "Idira - Remote Access Connector 0",
+     "Idira - Remote Access Connector CLI 0",
+     "Idira - Secure Access with an HTML5 Gateway (On-Prem) 0",
+     "Idira - Privilege Threat Analytics 15.2",
+     "Idira - Privilege Threat Analytics 15.0",
+     "Idira - Privilege Threat Analytics 14.6"
+    ],
+    "affected": [
+     "< 1.1.1002202",
+     "< 1.1.3701",
+     "< 15.0.3.21, < 15.2.2.17",
+     "< 15.2.3",
+     "All*",
+     "< 14.6.4"
+    ],
+    "fixed": [
+     ">= 1.1.1002202",
+     ">= 1.1.3701",
+     ">= 15.0.3.21, >= 15.2.2.17",
+     ">= 15.2.3",
+     "None*",
+     ">= 14.6.4"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "Palo Alto Networks is aware of the Critical Severity vulnerability in Java: CVE-2026-114938.\n\nA buffer-overflow vulnerability in HotSpot JVM's optimized (intrinsic) Base64 decoder, affecting Oracle Java SE, Oracle GraalVM, and OpenJDK on x86-64 CPUs with AVX-512 VBMI support (where Base64 hardware intrinsics are enabled by default). When decoding specially crafted Base64 input, it causes an out-of-bounds heap write that can lead to remote code execution by an unauthenticated remote attacker in affected applications\n\nSuccessful exploitation relies on a combination of specific conditions: execution on an affected JDK release, underlying x86-64 hardware supporting AVX-512 VBMI with Base64 intrinsics enabled, and an exposed processing path where the application decodes untrusted Base64 input.\n\nPalo Alto Networks has completed its assessment and remediation for this Java vulnerability. Only on-premise products are called out below; any on-premise product not listed has been reviewed and determined to be unaffected. For cloud offerings, refer to the SaaS Products (No Customer Action Required) section."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0331",
+    "title": "PAN-OS: Sensitive Information Disclosure Vulnerability",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access 12.1",
+     "Prisma Access 11.2",
+     "Prisma Access 10.2"
+    ],
+    "affected": [
+     "All*",
+     "< 12.2.4-h2",
+     "< 12.1.4-h14, < 12.1.7-h12, < 12.1.10-h4",
+     "< 11.2.4-h24, < 11.2.7-h24, < 11.2.10-h18, < 11.2.13-h5, < 11.2.16-h2",
+     "< 11.1.4-h39, < 11.1.6-h41, < 11.1.7-h13, < 11.1.10-h37, < 11.1.13-h17, < 11.1.16-h5",
+     "< 10.2.7-h40, < 10.2.10-h43, < 10.2.13-h28, < 10.2.16-h13, < 10.2.18-h14",
+     "< 12.1.10-h4*",
+     "< 11.2.7-h24*",
+     "< 10.2.10-h43*"
+    ],
+    "fixed": [
+     "None*",
+     ">= 12.2.4-h2",
+     ">= 12.1.4-h14, >= 12.1.7-h12, >= 12.1.10-h4",
+     ">= 11.2.4-h24, >= 11.2.7-h24, >= 11.2.10-h18, >= 11.2.13-h5, >= 11.2.16-h2",
+     ">= 11.1.4-h39, >= 11.1.6-h41, >= 11.1.7-h13, >= 11.1.10-h37, >= 11.1.13-h17, >= 11.1.16-h5",
+     ">= 10.2.7-h40, >= 10.2.10-h43, >= 10.2.13-h28, >= 10.2.16-h13, >= 10.2.18-h14",
+     ">= 12.1.10-h4*",
+     ">= 11.2.7-h24*",
+     ">= 10.2.10-h43*"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An information disclosure vulnerability in Palo Alto Networks PAN-OS® software enables an unauthenticated remote attacker with network access to obtain sensitive firewall and session information by sending traffic to or through a dataplane interface.\n\nPanorama is not affected by this vulnerability."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0330",
+    "title": "PAN-OS: Authenticated Remote Code Execution (RCE) in Panorama",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h2 on Panorama",
+     "< 12.1.4-h14 on Panorama, < 12.1.7-h12 on Panorama, < 12.1.10-h4 on Panorama",
+     "< 11.2.4-h24 on Panorama, < 11.2.7-h24 on Panorama, < 11.2.10-h18 on Panorama, < 11.2.13-h5 on Panorama, < 11.2.16-h2 on Panorama",
+     "< 11.1.4-h39 on Panorama, < 11.1.6-h41 on Panorama, < 11.1.7-h13 on Panorama, < 11.1.10-h37 on Panorama, < 11.1.13-h17 on Panorama, < 11.1.16-h5 on Panorama",
+     "< 10.2.7-h40 on Panorama, < 10.2.10-h43 on Panorama, < 10.2.13-h28 on Panorama, < 10.2.16-h13 on Panorama, < 10.2.18-h14 on Panorama",
+     "None"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h2 on Panorama",
+     ">= 12.1.4-h14 on Panorama, >= 12.1.7-h12 on Panorama, >= 12.1.10-h4 on Panorama",
+     ">= 11.2.4-h24 on Panorama, >= 11.2.7-h24 on Panorama, >= 11.2.10-h18 on Panorama, >= 11.2.13-h5 on Panorama, >= 11.2.16-h2 on Panorama",
+     ">= 11.1.4-h39 on Panorama, >= 11.1.6-h41 on Panorama, >= 11.1.7-h13 on Panorama, >= 11.1.10-h37 on Panorama, >= 11.1.13-h17 on Panorama, >= 11.1.16-h5 on Panorama",
+     ">= 10.2.7-h40 on Panorama, >= 10.2.10-h43 on Panorama, >= 10.2.13-h28 on Panorama, >= 10.2.16-h13 on Panorama, >= 10.2.18-h14 on Panorama",
+     "All"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A remote code execution (RCE) vulnerability in Palo Alto Networks PAN-OS® software on Panorama enables an authenticated administrator with network access to execute arbitrary code with root privileges.\n\nThe security risk posed by this issue is significantly minimized by restricting access to the management interface to only trusted internal IP addresses according to our recommended best practice deployment guidelines (https://live.paloaltonetworks.com/t5/community-blogs/tips-amp-tricks-how-to-secure-the-management-access-of-your-palo/ba-p/464431).\n\nCloud NGFW, Prisma® Access, and standalone PAN-OS firewalls are not affected by this vulnerability."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0329",
+    "title": "PAN-OS: Buffer Overflow Vulnerability",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access 12.1",
+     "Prisma Access 11.2",
+     "Prisma Access 10.2"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h2",
+     "< 12.1.4-h14, < 12.1.7-h12, < 12.1.10-h4",
+     "< 11.2.4-h24, < 11.2.7-h24, < 11.2.10-h18, < 11.2.13-h5, < 11.2.16-h2",
+     "< 11.1.4-h39, < 11.1.6-h41, < 11.1.7-h13, < 11.1.10-h37, < 11.1.13-h17, < 11.1.16-h5",
+     "< 10.2.7-h40, < 10.2.10-h43, < 10.2.13-h28, < 10.2.16-h13, < 10.2.18-h14",
+     "< 12.1.10-h4*",
+     "< 11.2.7-h24*",
+     "< 10.2.10-h43*"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h2",
+     ">= 12.1.4-h14, >= 12.1.7-h12, >= 12.1.10-h4",
+     ">= 11.2.4-h24, >= 11.2.7-h24, >= 11.2.10-h18, >= 11.2.13-h5, >= 11.2.16-h2",
+     ">= 11.1.4-h39, >= 11.1.6-h41, >= 11.1.7-h13, >= 11.1.10-h37, >= 11.1.13-h17, >= 11.1.16-h5",
+     ">= 10.2.7-h40, >= 10.2.10-h43, >= 10.2.13-h28, >= 10.2.16-h13, >= 10.2.18-h14",
+     ">= 12.1.10-h4*",
+     ">= 11.2.7-h24*",
+     ">= 10.2.10-h43*"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A buffer overflow vulnerability in Palo Alto Networks PAN-OS® software enables an unauthenticated attacker with network access to cause a denial of service (DoS) condition by sending specially crafted network traffic to or through a dataplane interface.\n\nCloud NGFW and Panorama are not affected by this vulnerability.\n\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are impacted only if the following conditions are true:\n\n\n\n * An active IKE Gateway uses certificate-based authentication with CRL or OCSP revocation checking enabled, or\n\n * A DNS Proxy object is configured and enabled on the firewall.\n\nVERIFY IKE GATEWAY AUTHENTICATION AND CERTIFICATE PROFILE:\n\n * Navigate to Network > Network Profiles > IKE Gateways (https://docs.paloaltonetworks.com/ngfw/help/10-2/network/network-network-profiles/network-network-profiles-ike-gateways).\n\n * Click on your active IKE Gateway name to open the configuration.\n\n * Under the General tab:\n\n * Verify Authe"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0328",
+    "title": "PAN-OS: User Impersonation through GlobalProtect Portal",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "PAN-OS 10.2",
+     "Prisma Access"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h2",
+     "< 12.1.4-h14, < 12.1.7-h12, < 12.1.10-h4",
+     "< 11.2.4-h24, < 11.2.7-h24, < 11.2.10-h18, < 11.2.13-h5, < 11.2.16-h2",
+     "< 11.1.4-h39, < 11.1.6-h41, < 11.1.7-h13, < 11.1.10-h37, < 11.1.13-h17, < 11.1.16-h5",
+     "< 10.2.7-h40, < 10.2.10-h43, < 10.2.13-h28, < 10.2.16-h13, < 10.2.18-h14",
+     "None"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h2",
+     ">= 12.1.4-h14, >= 12.1.7-h12, >= 12.1.10-h4",
+     ">= 11.2.4-h24, >= 11.2.7-h24, >= 11.2.10-h18, >= 11.2.13-h5, >= 11.2.16-h2",
+     ">= 11.1.4-h39, >= 11.1.6-h41, >= 11.1.7-h13, >= 11.1.10-h37, >= 11.1.13-h17, >= 11.1.16-h5",
+     ">= 10.2.7-h40, >= 10.2.10-h43, >= 10.2.13-h28, >= 10.2.16-h13, >= 10.2.18-h14",
+     "All"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "Authentication bypass vulnerabilities in the GlobalProtect™ portal and gateway of Palo Alto Networks PAN-OS® software enables an unauthenticated user to bypass security restrictions and establish an unauthorized VPN connection.\n\nPanorama, Cloud NGFW, and Prisma® Access are not affected by this vulnerability."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue only impacts customers who enable use of third-party VPN clients (https://knowledgebase.paloaltonetworks.com/KCSArticleDetail?id=kA14u000000HAlICAW&lang=en_US%E2%80%A9) with the Global Protect Gateway or Portal. This does not impact customers who only use Global Protect client or Prisma Access Agent as their VPN."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0327",
+    "title": "PAN-OS: Privilege Escalation Vulnerability in GlobalProtect",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "Prisma Access 12.1",
+     "Prisma Access 11.2"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h2",
+     "< 12.1.10-h4",
+     "< 11.2.16-h2",
+     "< 11.1.16-h5",
+     "< 12.1.10-h4*",
+     "All*"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h2",
+     ">= 12.1.10-h4",
+     ">= 11.2.16-h2",
+     ">= 11.1.16-h5",
+     ">= 12.1.10-h4*",
+     "None*"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A privilege escalation vulnerability in the GlobalProtect gateway of Palo Alto Networks PAN-OS® software enables an authenticated, lower-privileged user to obtain the privileges and configuration of a higher-privileged user.\n\nCloud NGFW and Panorama are not affected by this vulnerability."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue affects firewalls with GlobalProtect gateway configured when an authentication profile utilizes a RADIUS provider and issues a supported authentication challenge.\n\nTo check if a GlobalProtect Gateway is using a RADIUS authentication profile, follow these steps:\n\n 1. Navigate to Network > GlobalProtect > Gateways (https://docs.paloaltonetworks.com/ngfw/help/10-2/globalprotect/network-globalprotect-gateways) in the management interface.\n 2. Click on your Gateway Name and go to the Authentication tab.\n 3. Review the Client Authentication configuration to identify the associated Authent"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0326",
+    "title": "PAN-OS: Buffer Overflow Vulnerability in Protocol and Service Processing",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "Prisma Access"
+    ],
+    "affected": [
+     "All*",
+     "< 12.2.4-h2",
+     "< 12.1.10-h4",
+     "< 11.2.16-h2",
+     "< 11.1.16-h5",
+     "None"
+    ],
+    "fixed": [
+     "None*",
+     ">= 12.2.4-h2",
+     ">= 12.1.10-h4",
+     ">= 11.2.16-h2",
+     ">= 11.1.16-h5",
+     "All"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A buffer overflow vulnerability in Palo Alto Networks PAN-OS software enables an unauthenticated attacker to disrupt service processing by causing a service process crash or memory corruption.\n\nPanorama and Prisma® Access are not affected by this vulnerability.\n\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "Customers are impacted if the following conditions are true:\n\n 1. SCTP is enabled or\n\n 2. DNS proxy object is configured and enabled on the firewall or\n\n 3. OSPFv3 routing on an IPv6 interface is enabled.\n\nTo check if SCTP is enabled: \n\n * Navigate to Device > Setup > Management (https://docs.paloaltonetworks.com/ngfw/help/10-2/device/device-setup-management) > General Settings and check if SCTP Security (https://docs.paloaltonetworks.com/service-providers/10-2/mobile-network-infrastructure-getting-started/sctp/configure-sctp-security) is checked.\n   \n * Navigate to Policies > Security (https:"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0325",
+    "title": "PAN-OS: GlobalProtect Authorization Bypass Vulnerability",
+    "product": [
+     "Cloud NGFW",
+     "PAN-OS",
+     "Prisma Access"
+    ],
+    "version": [
+     "Cloud NGFW",
+     "PAN-OS 12.2",
+     "PAN-OS 12.1",
+     "PAN-OS 11.2",
+     "PAN-OS 11.1",
+     "Prisma Access 12.1",
+     "Prisma Access 11.2"
+    ],
+    "affected": [
+     "None",
+     "< 12.2.4-h2",
+     "< 12.1.10-h4",
+     "< 11.2.16-h2",
+     "< 11.1.16-h5",
+     "< 12.1.10-h4*",
+     "All*"
+    ],
+    "fixed": [
+     "All",
+     ">= 12.2.4-h2",
+     ">= 12.1.10-h4",
+     ">= 11.2.16-h2",
+     ">= 11.1.16-h5",
+     ">= 12.1.10-h4*",
+     "None*"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An authorization bypass vulnerability in the GlobalProtect gateway of Palo Alto Networks PAN-OS® software enables an authenticated attacker with valid GlobalProtect credentials to bypass IP address restrictions and circumvent network access controls that rely on source IP filtering.\n\nCloud NGFW is not affected by this vulnerability.\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue is applicable only to PAN-OS firewall configurations with a GlobalProtect gateway enabled. You can verify whether you have a GlobalProtect gateway configured by checking for entries in your firewall web interface (Network > GlobalProtect > Gateways).\n"
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0324",
+    "title": "GlobalProtect App: Incorrect Privilege Management Vulnerability in OPSWAT MetaDefender Endpoint Security SDK on Windows",
+    "product": [
+     "MetaDefender Endpoint Security SDK"
+    ],
+    "version": [
+     "MetaDefender Endpoint Security SDK 4.3.0"
+    ],
+    "affected": [
+     "< 4.3.4822 on Windows"
+    ],
+    "fixed": [
+     ">= 4.3.4822 on Windows"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "An incorrect privilege management vulnerability in the OPSWAT MetaDefender Endpoint Security SDK used by the Palo Alto Networks GlobalProtect™ app on Windows devices allows a locally authenticated non-administrative Windows user to escalate their privileges to NT AUTHORITY\\SYSTEM."
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "No special configuration is required to be affected by this issue."
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "list": {
+    "ID": "CVE-2026-0323",
+    "title": "Checkov by Prisma Cloud: Server-Side Request Forgery Vulnerability",
+    "product": [
+     "Checkov by Prisma Cloud"
+    ],
+    "version": [
+     "Checkov by Prisma Cloud 0"
+    ],
+    "affected": [
+     "< 3.4.2"
+    ],
+    "fixed": [
+     ">= 3.4.2"
+    ]
+   },
+   "detail": {
+    "containers": {
+     "cna": {
+      "descriptions": [
+       {
+        "lang": "en",
+        "value": "A server-side request forgery vulnerability in Palo Alto Networks Checkov by Prisma® Cloud enables a local unauthenticated user to make unauthorized network requests from host to internal services.\n"
+       }
+      ],
+      "configurations": [
+       {
+        "lang": "en",
+        "value": "This issue is only applicable to Checkov deployments configured to download external Terraform modules and scanning Terraform configurations from untrusted sources.\n\nTo check if a Checkov deployment has external module downloading enabled:\n\n\n\n 1. Check for the --download-external-modules true from command-line option (https://www.checkov.io/2.Basics/CLI%20Command%20Reference.html#:~:text=Download%20external%20terraform%20modules%20from%20public%20git%20repositories%20and%20terraform%20registry%20%5Benv%20var%3ADOWNLOAD_EXTERNAL_MODULES%5D). (https://www.checkov.io/2.Basics/CLI%20Command%20Refe"
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}
