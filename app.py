@@ -21,7 +21,8 @@ lang = st.sidebar.radio("언어 / Language", list(LANGS), format_func=LANGS.get,
 t = i18n.translator(lang)
 TR = st.session_state.setdefault("tr", {})  # (언어, 원문) → 번역문. 버튼을 눌러야 Claude를 호출한다
 shown = lambda text: TR.get((lang, text), text)
-page = st.sidebar.radio(t("메뉴"), ["취약점·판정", "초안 검토", "고객사 등록", "카탈로그"], format_func=t)
+MENUS = list(i18n.MENU_DESC)
+page = st.sidebar.radio(t("메뉴"), MENUS, format_func=t, captions=[t(i18n.MENU_DESC[m]) for m in MENUS])
 st.sidebar.caption(f"{t('포털')}: {PORTAL['name']}\n\n{t('허용 도메인')}: {PORTAL['allowed_domain']}")
 
 
@@ -180,7 +181,7 @@ else:
         i = st.selectbox(t("초안"), range(len(ds)), format_func=lambda i: f"[{t(ds[i]['status'])}] {ds[i]['advisory_id']} → {ds[i]['name']}")
         d = ds[i]
         for w in json.loads(d["warnings"] or "[]"):
-            st.warning(w)
+            st.warning(i18n.warning(w, lang))
         body = st.text_area(t("본문 (수정 가능)"), d["body"], height=420, key=f"b{i}{d['updated_at']}")
         k = (d["advisory_id"], d["customer_id"])
         c1, c2, c3 = st.columns(3)

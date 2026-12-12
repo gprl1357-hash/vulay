@@ -274,3 +274,15 @@ def test_ui_strings_translated():
     assert [k for k in keys if k not in i18n.EN] == []
     t = i18n.translator("en")
     assert t("{cnt}건 수집", cnt=3) == "3 collected" and i18n.translator("ko")("{cnt}건 수집", cnt=3) == "3건 수집"
+
+
+def test_menu_desc_and_warning_translation():
+    import i18n
+    for k, v in i18n.MENU_DESC.items():
+        assert len(v) <= 20 and len(i18n.EN[v]) <= 20, k
+    ws = ["섹션 누락: ■ 요청 사항", "입력에 없는 버전/숫자: 99.9", "입력에 없는 CVE ID: CVE-1-1", "입력의 심각도(HIGH)와 다른 심각도: LOW",
+          "입력에 없는 URL: https://x", "참고 URL이 출처 기록과 다름"]
+    en = [i18n.warning(w, "en") for w in ws]
+    assert not any("입력" in w or "섹션" in w or "참고" in w for w in en)
+    assert en[3] == "Severity differs from input (HIGH): LOW" and i18n.warning(ws[0], "ko") == ws[0]
+    assert i18n.warning("알 수 없음", "en") == "알 수 없음"

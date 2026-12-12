@@ -16,7 +16,14 @@ GLOSSARY = [
     ("Affected version", "영향받는 버전"), ("Maintenance mode", "유지보수 모드"),
 ]
 
+MENU_DESC = {  # 메뉴 아래 설명 (한/영 모두 20자 이내)
+    "취약점·판정": "권고 수집·고객별 영향 판정", "초안 검토": "메일 초안 검토·승인·내보내기",
+    "고객사 등록": "고객사·자산·구성 속성 등록", "카탈로그": "제품·버전 목록 동기화",
+}
+
 EN = {
+    "권고 수집·고객별 영향 판정": "Advisories & impact", "메일 초안 검토·승인·내보내기": "Review mail drafts",
+    "고객사·자산·구성 속성 등록": "Customers & assets", "제품·버전 목록 동기화": "Product/version list",
     "메뉴": "Menu", "취약점·판정": "Vulnerabilities & Verdicts", "초안 검토": "Draft Review",
     "고객사 등록": "Customers", "카탈로그": "Catalog", "언어": "Language",
     "포털": "Portal", "허용 도메인": "Allowed domain",
@@ -48,6 +55,25 @@ EN = {
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",
     "affected": "affected", "not_affected": "not affected", "under_investigation": "under investigation",
 }
+
+
+# draft.check()가 저장한 한국어 경고 → 영문 표시. (정규식, 영문 서식)
+_WARN = [
+    (r"섹션 누락: (.*)", "Missing section: {0}"), (r"입력에 없는 버전/숫자: (.*)", "Version/number not in input: {0}"),
+    (r"입력에 없는 CVE ID: (.*)", "CVE ID not in input: {0}"), (r"입력의 심각도\((.*)\)와 다른 심각도: (.*)", "Severity differs from input ({0}): {1}"),
+    (r"입력에 없는 URL: (.*)", "URL not in input: {0}"), (r"참고 URL이 출처 기록과 다름", "Reference URL differs from the recorded source"),
+]
+
+
+def warning(w, lang):
+    import re
+    if lang != "en":
+        return w
+    for pat, tpl in _WARN:
+        m = re.fullmatch(pat, w)
+        if m:
+            return tpl.format(*m.groups())
+    return w
 
 
 def translator(lang):
