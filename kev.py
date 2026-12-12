@@ -10,6 +10,11 @@ class KevError(Exception):
     pass
 
 
+def catalog_url(cve_id):
+    """CISA KEV 카탈로그에서 이 CVE만 걸러 보여주는 페이지."""
+    return f"https://www.cisa.gov/known-exploited-vulnerabilities-catalog?field_cve={cve_id}"
+
+
 def links(notes):
     """notes(외부 텍스트)에서 https 주소만. 마크다운을 깨는 문자 앞에서 자른다."""
     return list(dict.fromkeys(u.rstrip(".,)") for u in re.findall(r"https://[^\s;<>\"'`]+", notes or "")))

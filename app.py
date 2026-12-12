@@ -125,19 +125,21 @@ elif page == "취약점·판정":
     advs = db.execute("SELECT * FROM advisory ORDER BY modified DESC").fetchall()
     kevs = {r["cve_id"]: r for r in db.execute("SELECT k.* FROM kev k JOIN advisory a ON a.cve_id=k.cve_id")}
 
-    def kev_cell(cve):
+    def kev_cells(cve):
         k = kevs.get(cve)
-        if not k:
-            return "-"
-        return f"{t('등재')} · {t('기한')} {k['due_date']}" + (f" · {t('랜섬웨어')}" if k["ransomware"] == "Known" else "")
+        return {"KEV": t("등재") + (f" · {t('랜섬웨어')}" if k and k["ransomware"] == "Known" else "") if k else "-",
+                t("KEV 기한"): k["due_date"][2:] if k else "-",  # 26-12-24
+                t("KEV 원문"): kev.catalog_url(cve) if k else ""}
 
     picked = st.dataframe([{"ID": a["id"], t("제목"): a["title"], "CVSS": a["cvss_score"], t("등급"): a["cvss_severity"],
-                   t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], "KEV": kev_cell(a["cve_id"]), t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
+                   t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], **kev_cells(a["cve_id"]), t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
                    t("출처"): a["url"]} for a in advs],  # a["url"]은 해당 권고 상세 페이지
                  column_config={t(c): kind(t(c), help=t(i18n.COL_HELP[c]), **opt) for c, kind, opt in (
                      ("ID", st.column_config.TextColumn, {}), ("제목", st.column_config.TextColumn, {"width": "medium"}),
                      ("CVSS", st.column_config.NumberColumn, {}), ("등급", st.column_config.TextColumn, {}),
-                     ("악용", st.column_config.TextColumn, {}), ("KEV", st.column_config.TextColumn, {"width": "medium"}),
+                     ("악용", st.column_config.TextColumn, {}), ("KEV", st.column_config.TextColumn, {}),
+                     ("KEV 기한", st.column_config.TextColumn, {}),
+                     ("KEV 원문", st.column_config.LinkColumn, {"display_text": t("KEV 확인")}),
                      ("발견일(KST)", st.column_config.TextColumn, {}), ("수정일(KST)", st.column_config.TextColumn, {}),
                      ("출처", st.column_config.LinkColumn, {"display_text": t("원문 확인")}))},
                  on_select="rerun", selection_mode="single-cell", key="advisories",
@@ -165,6 +167,7 @@ elif page == "취약점·판정":
                               f"- {t('CISA 조치 기한(미 연방기관)')}: **{k['due_date']}**",
                               f"- {t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}")),
                    f"**📋 {t('조치 요구 (CISA 원문)')}**", k["required_action"]]
+            box.insert(2, f"🔗 [{t('CISA KEV 원문 보기')}]({kev.catalog_url(a['cve_id'])})")
             if urls:
                 box += [f"**🔗 {t('참고 링크')}**", "\n".join(f"- <{u}>" for u in urls)]
             st.warning("\n\n".join(box))

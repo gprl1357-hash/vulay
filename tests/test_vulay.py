@@ -363,6 +363,7 @@ def test_kev_sync_joins_advisory_and_keeps_data_on_bad_response(db):
     notes = db.execute("SELECT notes FROM kev").fetchone()[0]
     assert kev.links(notes) == ["https://example.com/a", "https://nvd.nist.gov/vuln/detail/CVE-2026-0342"]
     assert kev.links(None) == []
+    assert kev.catalog_url("CVE-2026-0342").endswith("/known-exploited-vulnerabilities-catalog?field_cve=CVE-2026-0342")
     for bad in ([], {**good, "count": 2}, {"count": 0, "vulnerabilities": []},
                 {"count": 1, "vulnerabilities": [{**item, "dueDate": None}]},
                 {"count": 1, "vulnerabilities": [{**item, "cveID": "x"}]},
@@ -386,4 +387,4 @@ def test_connect_adds_notes_column_to_old_kev_table(tmp_path):
 def test_column_help_has_english():
     import i18n
     assert [k for k, v in i18n.COL_HELP.items() if v not in i18n.EN] == []
-    assert list(i18n.COL_HELP) == ["ID", "제목", "CVSS", "등급", "악용", "KEV", "발견일(KST)", "수정일(KST)", "출처"]
+    assert list(i18n.COL_HELP) == ["ID", "제목", "CVSS", "등급", "악용", "KEV", "KEV 기한", "KEV 원문", "발견일(KST)", "수정일(KST)", "출처"]
