@@ -293,3 +293,8 @@ def test_kst_format():
     assert kst("2026-12-09T22:20:00.000Z") == "2026-12-10 07:20"
     assert kst("2026-12-12T01:22:06+00:00") == "2026-12-12 10:22"
     assert kst("") == "" and kst(None) is None and kst("?") == "?"
+
+
+def test_faq_has_english():
+    import i18n
+    assert i18n.FAQ and all(s in i18n.EN for item in i18n.FAQ for s in item)

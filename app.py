@@ -167,6 +167,13 @@ elif page == "취약점·판정":
                 db.commit()
                 st.success(t("초안을 만들었습니다. '초안 검토' 메뉴에서 확인하세요."))
 
+# ───────── 자주 묻는 질문
+elif page == "자주 묻는 질문":
+    st.header(t("자주 묻는 질문"))
+    for q, ans in i18n.FAQ:
+        with st.expander(f"Q. {t(q)}"):
+            st.write(f"A. {t(ans)}")
+
 # ───────── 초안 검토
 else:
     st.header(t("초안 검토"))

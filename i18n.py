@@ -20,9 +20,23 @@ GLOSSARY = [
 MENU_DESC = {  # 메뉴 아래 설명 (한/영 모두 20자 이내)
     "취약점·판정": "권고 수집·고객별 영향 판정", "초안 검토": "메일 초안 검토·승인·내보내기",
     "고객사 등록": "고객사·자산·구성 속성 등록", "카탈로그": "제품·버전 목록 동기화",
+    "자주 묻는 질문": "자주 묻는 질문과 답변",
 }
 
+FAQ = [  # (질문, 답변). 항목을 늘릴 때는 EN에 두 문장의 영문도 함께 넣는다 (테스트가 확인).
+    ("CISA KEV와 Vendor Advisory(벤더 보안권고)는 무엇이 다른가요?",
+     "CISA KEV는 실제 악용 증거가 확인된 취약점만 등재하는 목록입니다. Vendor Advisory는 악용 여부와 관계없이 벤더가 취약점을 확인하면 게시하며, 보통 수정 버전이나 임시 조치를 함께 안내합니다. "
+     "AI로 공격 도구를 만드는 속도가 빨라진 요즘은 KEV 등재를 기다리면 늦을 수 있으므로, 공개된 취약점은 악용될 수 있다고 보고 대응해야 합니다. "
+     "그래서 Vulay는 CISA KEV를 별도로 제공하지 않고 Vendor Advisory를 기준으로 안내합니다."),
+]
+
 EN = {
+    "자주 묻는 질문": "FAQ", "자주 묻는 질문과 답변": "Common questions",
+    FAQ[0][0]: "How does CISA KEV differ from a Vendor Advisory?",
+    FAQ[0][1]: "CISA KEV is a catalog that lists only vulnerabilities with confirmed evidence of active exploitation. "
+               "A Vendor Advisory is published once the vendor confirms a vulnerability, whether or not it has been exploited, and usually provides a fixed version or a temporary mitigation. "
+               "Now that AI has sped up the creation of attack tools, waiting for a KEV listing may be too late, so a disclosed vulnerability should be handled on the assumption that it can be exploited. "
+               "That is why Vulay does not provide CISA KEV separately and bases its guidance on Vendor Advisories.",
     "권고 수집·고객별 영향 판정": "Advisories & impact", "메일 초안 검토·승인·내보내기": "Review mail drafts",
     "고객사·자산·구성 속성 등록": "Customers & assets", "제품·버전 목록 동기화": "Product/version list",
     "메뉴": "Menu", "취약점·판정": "Vulnerabilities & Verdicts", "초안 검토": "Draft Review",
