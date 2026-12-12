@@ -4,8 +4,8 @@ import os
 import streamlit as st
 from dotenv import load_dotenv
 
-import advisories, catalog, draft, i18n, kev, mapping, portal
-from db import add_asset, add_customer, connect, get_meta, give_back, set_contact, take_use, uses_left
+import advisories, catalog, draft, i18n, kev, mapping, portal, questions
+from db import add_asset, add_customer, connect, get_meta, give_back, set_contact, take_use, update_asset, uses_left
 from seed import seed
 from i18n import kst
 
@@ -105,6 +105,70 @@ elif page == "고객사 등록":
                 st.session_state["flash"] = "고객사를 등록했습니다. 이어서 자산을 등록하세요."
                 st.rerun()  # 팝업 닫기
 
+    def asset_fields(product, key, version="", attrs=None):
+        """버전과 구성 속성 질문. (버전, 직접 입력 여부, 속성)을 돌려준다."""
+        attrs = attrs or {}
+        vers = [r["version"] for r in db.execute(
+            "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name=? AND v.missing=0", (product,))]
+        opts = vers + ["직접 입력"]
+        at = 0 if not version else opts.index(version) if version in vers else len(vers)
+        pick = st.selectbox(required("버전"), opts, index=at, format_func=t, key=f"{key}ver")
+        custom = pick == "직접 입력"
+        if custom:
+            version = st.text_input(required("버전 직접 입력"), "" if version in vers else version, key=f"{key}custom")
+        else:
+            version = pick
+
+        qualified = db.execute("SELECT 1 FROM advisory_affected WHERE product=? AND affected_raw LIKE '% on %'", (product,)).fetchone()
+        kind = questions.platform_kind(product or "", qualified)
+        auth = questions.asks_auth(product or "")
+        shown_keys = (["platform"] if kind else []) + (["dataplane_panos"] if product == "Prisma Access" else []) \
+            + (["auth_method", "idp"] if auth else [])
+        have, rest = questions.split_attrs(attrs, shown_keys)
+
+        def choose(label, options, current, **kw):  # 고르지 않으면 None(모름). 목록에 없는 값도 보존·입력 가능
+            options = list(options) + ([current] if current and current not in options else [])
+            return st.selectbox(t(label), options, index=options.index(current) if current else None,
+                                placeholder=t("모름 (비워 두기)"), accept_new_options=True, **kw)
+
+        answers = {}
+        if shown_keys:
+            st.markdown(f"**{t('구성 정보')}**")
+            st.caption(t("아는 것만 고르세요. 확실하지 않으면 비워 두세요. 추측해서 고르면 판정이 틀릴 수 있습니다."))
+        if kind == "device":
+            answers["platform"] = choose(
+                "장비 종류가 무엇인가요?", questions.DEVICES, have.get("platform"), key=f"{key}platform",
+                format_func=lambda x: t(questions.DEVICES.get(x, x)),
+                help=t("장비 화면 Dashboard의 모델명이 PA-, VM-으로 시작하면 방화벽, M-으로 시작하거나 Panorama면 Panorama입니다."))
+        elif kind == "os":
+            answers["platform"] = choose("어떤 운영체제에 설치되어 있나요?", questions.SYSTEMS, have.get("platform"), key=f"{key}os")
+        if "dataplane_panos" in shown_keys:
+            panos = [r["version"] for r in db.execute(
+                "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name='PAN-OS' AND v.missing=0")]
+            answers["dataplane_panos"] = choose(
+                "데이터플레인 PAN-OS 버전", panos, have.get("dataplane_panos"), key=f"{key}dp",
+                help=t("Prisma Access 관리 화면에서 확인한 데이터플레인 버전입니다. 예: 11.2.7-h20. 목록에 없으면 직접 입력하세요."))
+        if auth:
+            known = {m.lower(): m for m in questions.AUTH_METHODS}
+            current = [known.get(x.strip().lower(), x.strip()) for x in have.get("auth_method", "").split(",") if x.strip()]
+            options = list(questions.AUTH_METHODS) + [x for x in current if x not in questions.AUTH_METHODS]
+            methods = st.multiselect(
+                t("로그인할 때 쓰는 방식 (모두 선택)"), options, current, key=f"{key}auth", placeholder=t("모름 (비워 두기)"),
+                format_func=lambda x: t(questions.AUTH_METHODS.get(x, x)),
+                help=t("장비 관리화면 Device > Authentication Profile의 Type에서 확인합니다. 하나라도 빠뜨리면 '영향 없음'으로 잘못 나올 수 있습니다."))
+            answers["auth_method"] = ", ".join(methods)
+            if "SAML" in methods:
+                answers["idp"] = choose("통합 로그인 서비스", questions.IDPS, have.get("idp"), key=f"{key}idp")
+
+        with st.expander(t("직접 입력 (전문가용)")):
+            text = st.text_area(t("구성 속성 (key=value, 한 줄에 하나)"), "\n".join(f"{k}={v}" for k, v in rest.items()), key=f"{key}extra")
+        out = {k.strip(): v.strip() for k, v in (l.split("=", 1) for l in text.splitlines() if "=" in l)}
+        for k, v in answers.items():
+            if v:  # 비워 둔 질문은 직접 입력 값을 덮지 않는다
+                out = {o: x for o, x in out.items() if o.lower() != k}
+                out[k] = v.strip()
+        return (version or "").strip(), custom, out
+
     def asset_form():
         ids = {r["name"]: r["id"] for r in db.execute("SELECT id,name FROM customer ORDER BY id")}
         target = st.selectbox(required("고객사"), list(ids), index=len(ids) - 1)  # 방금 등록한 고객사가 기본
@@ -113,22 +177,26 @@ elif page == "고객사 등록":
         if not prods:
             st.warning(t("카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요."))
         product = st.selectbox(required("제품"), prods)
-        vers = [r["version"] for r in db.execute(
-            "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name=? AND v.missing=0", (product,))]
-        pick = st.selectbox(required("버전"), vers + ["직접 입력"], format_func=t)
-        custom = pick == "직접 입력"
-        version = st.text_input(required("버전 직접 입력")) if custom else pick
-        st.caption(t("구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요."))
-        attr_text = st.text_area(t("구성 속성"), placeholder="auth_method=SAML\nidp=Entra ID")
+        version, custom, attrs = asset_fields(product, f"new_{product}_")
         st.caption(f":red[*] {t('필수 입력')}")
         if st.button(t("저장"), type="primary"):
-            if not product or not version.strip():
+            if not product or not version:
                 st.error(t("제품과 버전은 필수입니다."))
             else:
-                attrs = dict(l.split("=", 1) for l in attr_text.splitlines() if "=" in l)
-                add_asset(db, ids[target], vendor, product, version.strip(), custom,
-                          {k.strip(): v.strip() for k, v in attrs.items()})
+                add_asset(db, ids[target], vendor, product, version, custom, attrs)
                 st.session_state["flash"] = "자산을 등록했습니다."
+                st.rerun()
+
+    def asset_edit_form(a):
+        st.write(f"**{a['product']}**")
+        version, custom, attrs = asset_fields(a["product"], f"a{a['id']}_", a["version"], attrs_of(a["id"]))
+        st.caption(f":red[*] {t('필수 입력')}")
+        if st.button(t("저장"), type="primary"):
+            if not version:
+                st.error(t("제품과 버전은 필수입니다."))
+            else:
+                update_asset(db, a["id"], version, custom, attrs)
+                st.session_state["flash"] = "자산을 수정했습니다. 판정을 다시 실행하세요."
                 st.rerun()
 
     def contact_form(c):
@@ -157,6 +225,8 @@ elif page == "고객사 등록":
                                      "WHERE p.name=? AND (p.missing=1 OR v.missing=1)", (a["version"], a["product"])).fetchone()
                 st.write(f"{a['product']} {a['version']}" + (t(" ✏️직접 입력") if a["custom"] else "") + (t(" ⚠️목록에서 사라짐") if missing else ""),
                          attrs_of(a["id"]))
+                if st.button(t("자산 수정"), key=f"asset{a['id']}", icon=":material/tune:"):
+                    st.dialog(t("자산 수정"))(asset_edit_form)(a)
             if st.button(t("담당자 수정"), key=f"edit{c['id']}", icon=":material/edit:"):
                 st.dialog(t("담당자 수정"))(contact_form)(c)
 

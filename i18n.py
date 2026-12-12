@@ -75,9 +75,8 @@ EN = {
     "담당자 이름": "Contact name", "담당자 이메일": "Contact email", "벤더": "Vendor",
     "카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요.": "The catalog is empty. Sync it first in the 'Catalog' menu.",
     "버전": "Version", "직접 입력": "Custom", "버전 직접 입력": "Enter version manually",
-    "구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요.":
-        "Configuration attributes (key=value, one per line). Prisma Access needs the data plane PAN-OS version, e.g. dataplane_panos=11.2.7-h20.",
-    "구성 속성": "Configuration attributes", "저장": "Save", 
+    
+    "저장": "Save", 
     "등록된 고객사": "Registered customers", " ✏️직접 입력": " ✏️custom", " ⚠️목록에서 사라짐": " ⚠️removed from list",
     "취약점 목록": "Vulnerability List", "최근 N건": "Latest N", "권고 수집 (수동)": "Collect advisories (manual)",
     "{cnt}건 수집": "{cnt} collected", "수집 중단": "Collection aborted", "마지막 수집": "Last collected", "오류": "error",
@@ -109,6 +108,23 @@ EN = {
     "고객사를 등록했습니다. 이어서 자산을 등록하세요.": "Customer added. Now add its assets.",
     "자산을 등록했습니다.": "Asset added.",
     "담당자 수정": "Edit contact", "담당자 정보를 수정했습니다.": "Contact updated.",
+    "자산 수정": "Edit asset", "자산을 수정했습니다. 판정을 다시 실행하세요.": "Asset updated. Run the verdict again.",
+    "구성 정보": "Configuration", "모름 (비워 두기)": "Not sure (leave empty)",
+    "아는 것만 고르세요. 확실하지 않으면 비워 두세요. 추측해서 고르면 판정이 틀릴 수 있습니다.":
+        "Pick only what you know. Leave it empty if unsure: a guess can produce a wrong verdict.",
+    "장비 종류가 무엇인가요?": "What kind of device is it?", "방화벽": "Firewall", "Panorama(중앙 관리 장비)": "Panorama (central management)",
+    "장비 화면 Dashboard의 모델명이 PA-, VM-으로 시작하면 방화벽, M-으로 시작하거나 Panorama면 Panorama입니다.":
+        "On the device Dashboard: a model starting with PA- or VM- is a firewall; M- or Panorama is Panorama.",
+    "어떤 운영체제에 설치되어 있나요?": "Which operating system is it installed on?",
+    "데이터플레인 PAN-OS 버전": "Data plane PAN-OS version",
+    "Prisma Access 관리 화면에서 확인한 데이터플레인 버전입니다. 예: 11.2.7-h20. 목록에 없으면 직접 입력하세요.":
+        "The data plane version shown in Prisma Access management, e.g. 11.2.7-h20. Type it if it is not listed.",
+    "로그인할 때 쓰는 방식 (모두 선택)": "Login methods in use (select all)",
+    "장비 관리화면 Device > Authentication Profile의 Type에서 확인합니다. 하나라도 빠뜨리면 '영향 없음'으로 잘못 나올 수 있습니다.":
+        "Check Type under Device > Authentication Profile. Missing one can wrongly produce 'not affected'.",
+    "SAML 통합 로그인": "SAML sign-on", "LDAP": "LDAP", "RADIUS": "RADIUS", "TACACS+": "TACACS+",
+    "장비 자체 계정": "Local device accounts", "통합 로그인 서비스": "Single sign-on service",
+    "직접 입력 (전문가용)": "Manual entry (advanced)", "구성 속성 (key=value, 한 줄에 하나)": "Attributes (key=value, one per line)",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",

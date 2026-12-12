@@ -477,3 +477,38 @@ def test_app_edit_contact(tmp_path, monkeypatch):
     at.run()
     row = db.execute("SELECT contact_name, contact_email FROM customer WHERE id=?", (cid,)).fetchone()
     assert tuple(row) == ("새이름", "old@example.com")
+
+
+def test_questions_cover_rules_and_keep_values():
+    import i18n
+    import mapping
+    import questions
+    conds = mapping.load_conditions(Path(__file__).parent.parent / "conditions.yaml")
+    rules = [r for rs in conds.values() for r in rs]
+    assert {r["attr"] for r in rules} <= set(questions.ASKED)  # 새 조건에는 질문이 있어야 한다
+    assert all("contains" in r for r in rules if r["attr"] == "auth_method")  # 여러 개를 고르면 "SAML, LDAP"로 저장
+    labels = list(questions.AUTH_METHODS.values()) + list(questions.DEVICES.values())
+    assert [x for x in labels if x not in i18n.EN and x != "Panorama"] == []
+    assert questions.asks_auth("PAN-OS") and not questions.asks_auth("Prisma Access Agent")
+    assert questions.platform_kind("GlobalProtect App", False) == "os" and questions.platform_kind("Cloud NGFW", None) is None
+    answers, rest = questions.split_attrs({"Auth_Method": "SAML", "note": "x"}, ["auth_method"])
+    assert answers == {"auth_method": "SAML"} and rest == {"note": "x"}
+
+
+def test_app_edit_asset_keeps_and_changes_values(tmp_path, monkeypatch):
+    from db import add_asset, add_customer, connect
+    at = run_app(tmp_path, monkeypatch)
+    db = connect()
+    cid = add_customer(db, "수정고객", "", "")
+    aid = add_asset(db, cid, "Palo Alto Networks", "PAN-OS", "11.2.8", True,
+                    {"platform": "M-Series", "auth_method": "saml, ldap", "idp": "Entra ID", "note": "keep"})
+    at.sidebar.radio[1].set_value("고객사 등록").run()
+    at.button(key=f"asset{aid}").click().run()
+    assert not at.exception
+    assert at.multiselect[0].value == ["SAML", "LDAP"]
+    at.multiselect[0].set_value(["SAML", "RADIUS"])
+    next(b for b in at.button if b.label == "저장").click()
+    at.button(key=f"asset{aid}").click()  # AppTest는 팝업 내부 재실행을 흉내내지 못해 함께 누른다
+    at.run()
+    got = dict(tuple(r) for r in db.execute("SELECT key,value FROM asset_attr WHERE asset_id=?", (aid,)))
+    assert got == {"platform": "M-Series", "auth_method": "SAML, RADIUS", "idp": "Entra ID", "note": "keep"}

@@ -90,6 +90,13 @@ def add_asset(db, customer_id, vendor, product, version, custom, attrs):
     return aid
 
 
+def update_asset(db, asset_id, version, custom, attrs):
+    with db:
+        db.execute("UPDATE asset SET version=?, custom=? WHERE id=?", (version, int(custom), asset_id))
+        db.execute("DELETE FROM asset_attr WHERE asset_id=?", (asset_id,))
+        db.executemany("INSERT INTO asset_attr VALUES(?,?,?)", [(asset_id, k, v) for k, v in attrs.items()])
+
+
 def set_meta(db, key, value):
     db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (key, value))
     db.commit()
