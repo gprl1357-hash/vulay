@@ -7,7 +7,7 @@ pip install -r requirements.txt && cp .env.example .env   # .env에 ANTHROPIC_AP
 streamlit run app.py
 python -m pytest -q tests                                    # 네트워크·API 없이 실행
 ```
-화면 순서: 카탈로그 → "카탈로그 동기화" / 취약점·판정 → "권고 수집" → 권고 선택 → "판정 실행" → "초안 생성" / 초안 검토 → 승인 → .eml.
+화면 순서: 카탈로그 → "카탈로그 동기화" / 취약점·판정 → "권고 수집" → 목록에서 취약점 셀 클릭 → "판정 실행" → "초안 생성" / 초안 검토 → 승인 → .eml.
 
 ## 파일
 `advisory_portals.yaml` 등록 포털(파일로만 편집) · `conditions.yaml` 권고별 구성 조건 규칙 · `portal.py` 도메인 검증 fetch ·

@@ -286,3 +286,10 @@ def test_menu_desc_and_warning_translation():
     assert not any("입력" in w or "섹션" in w or "참고" in w for w in en)
     assert en[3] == "Severity differs from input (HIGH): LOW" and i18n.warning(ws[0], "ko") == ws[0]
     assert i18n.warning("알 수 없음", "en") == "알 수 없음"
+
+
+def test_kst_format():
+    from i18n import kst
+    assert kst("2026-12-09T22:20:00.000Z") == "2026-12-10 07:20"
+    assert kst("2026-12-12T01:22:06+00:00") == "2026-12-12 10:22"
+    assert kst("") == "" and kst(None) is None and kst("?") == "?"

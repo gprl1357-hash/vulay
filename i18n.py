@@ -1,4 +1,5 @@
 """한/영 화면 문구 + 보안 용어집. 한국어 원문이 키이며, 영문 사전에 없으면 원문을 그대로 쓴다."""
+from datetime import datetime, timedelta, timezone
 
 # (영문, 한글) — 번역·영문 메일 작성 시 LLM에 주입해 보안 용어를 일관되게 쓰게 한다.
 GLOSSARY = [
@@ -43,7 +44,7 @@ EN = {
     "{cnt}건 수집": "{cnt} collected", "수집 중단": "Collection aborted", "마지막 수집": "Last collected", "오류": "error",
     "제목": "Title", "등급": "Severity", "악용": "Exploited", "확인됨": "Confirmed", "미확인": "Not confirmed",
     "발견일(KST)": "Published (KST)", "수정일(KST)": "Modified (KST)", "출처": "Source",
-    "권고 선택": "Select advisory", "출처 요청 URL": "Source request URL", "수집": "Collected", "영향 조건(원문)": "Affected conditions (original)",
+    "원문 확인": "View source", "위 목록에서 취약점을 선택하면 권고 내용이 표시됩니다.": "Select a vulnerability in the list above to see the advisory.", "출처 요청 URL": "Source request URL", "수집": "Collected", "영향 조건(원문)": "Affected conditions (original)",
     "이 권고에는 conditions.yaml 규칙이 없습니다. 구성 조건은 검증되지 않습니다.":
         "This advisory has no rule in conditions.yaml. Configuration conditions are not verified.",
     "판정 실행": "Run verdict", "초안 생성": "Generate draft", "메일 언어": "Mail language",
@@ -74,6 +75,15 @@ def warning(w, lang):
         if m:
             return tpl.format(*m.groups())
     return w
+
+
+def kst(iso):
+    """UTC ISO 시각 → 'YYYY-MM-DD HH:mm'(KST). 비었거나 해석 불가하면 원문 그대로."""
+    try:
+        d = datetime.fromisoformat(iso.replace("Z", "+00:00"))
+    except (AttributeError, ValueError):
+        return iso
+    return d.astimezone(timezone(timedelta(hours=9))).strftime("%Y-%m-%d %H:%M")
 
 
 def translator(lang):

@@ -1,5 +1,4 @@
 import json
-from datetime import datetime, timedelta, timezone
 
 import streamlit as st
 from dotenv import load_dotenv
@@ -7,6 +6,7 @@ from dotenv import load_dotenv
 import advisories, catalog, draft, i18n, mapping, portal
 from db import connect, get_meta
 from seed import seed
+from i18n import kst
 
 load_dotenv()
 st.set_page_config(page_title="Vulay", layout="wide")
@@ -26,14 +26,6 @@ page = st.sidebar.radio(t("메뉴"), MENUS, format_func=t, captions=[t(i18n.MENU
 st.sidebar.caption(f"{t('포털')}: {PORTAL['name']}\n\n{t('허용 도메인')}: {PORTAL['allowed_domain']}")
 
 
-def kst(iso):
-    """포털의 UTC ISO 시각 → 'YYYY-MM-DD HH:mm'(KST). 해석 불가하면 원문 그대로."""
-    try:
-        return (datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(timezone(timedelta(hours=9)))).strftime("%Y-%m-%d %H:%M")
-    except (AttributeError, ValueError):
-        return iso
-
-
 def attrs_of(asset_id):
     return {r["key"]: r["value"] for r in db.execute("SELECT key,value FROM asset_attr WHERE asset_id=?", (asset_id,))}
 
@@ -46,7 +38,7 @@ def assets_of(cid):
 # ───────── 카탈로그
 if page == "카탈로그":
     st.header(t("제품 카탈로그"))
-    st.caption(f"{t('마지막 동기화')}: {get_meta(db, 'catalog_synced_at') or t('없음')}")
+    st.caption(f"{t('마지막 동기화')}: {kst(get_meta(db, 'catalog_synced_at')) or t('없음')}")
     if st.button(t("카탈로그 동기화")):
         try:
             n, vs = catalog.sync(db, PORTAL, portal.make_fetcher(PORTAL))
@@ -117,18 +109,23 @@ elif page == "취약점·판정":
                 st.warning(e)
         except Exception as e:
             st.error(f"{t('수집 중단')}: {e}")
-    st.caption(f"{t('마지막 수집')}: {get_meta(db, 'last_collect_at') or t('없음')}  {('· ' + t('오류') + ': ' + get_meta(db, 'last_collect_error')) if get_meta(db, 'last_collect_error') else ''}")
+    err_at, _, err = (get_meta(db, "last_collect_error") or "").partition(" ")  # "ISO시각 메시지"
+    st.caption(f"{t('마지막 수집')}: {kst(get_meta(db, 'last_collect_at')) or t('없음')}" + (f"  · {t('오류')}: {kst(err_at)} {err}" if err else ""))
     advs = db.execute("SELECT * FROM advisory ORDER BY modified DESC").fetchall()
-    st.dataframe([{"ID": a["id"], t("제목"): a["title"], "CVSS": a["cvss_score"], t("등급"): a["cvss_severity"],
+    picked = st.dataframe([{"ID": a["id"], t("제목"): a["title"], "CVSS": a["cvss_score"], t("등급"): a["cvss_severity"],
                    t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
                    t("출처"): a["url"]} for a in advs],  # a["url"]은 해당 권고 상세 페이지
-                 column_config={t("출처"): st.column_config.LinkColumn(t("출처"), display_text="Palo Alto Networks Security Advisories")},
+                 column_config={t("제목"): st.column_config.TextColumn(t("제목"), width="medium"), t("출처"): st.column_config.LinkColumn(t("출처"), display_text=t("원문 확인"))},
+                 on_select="rerun", selection_mode="single-cell", key="advisories",
                  width='stretch')
-    if advs:
-        sel = st.selectbox(t("권고 선택"), [a["id"] for a in advs])
+    cells = picked.selection.cells  # [(행 번호, 컬럼명)] — 행 번호는 advs 순서
+    if advs and not cells:
+        st.info(t("위 목록에서 취약점을 선택하면 권고 내용이 표시됩니다."))
+    elif advs:
+        sel = advs[cells[0][0]]["id"]
         a = db.execute("SELECT * FROM advisory WHERE id=?", (sel,)).fetchone()
         st.markdown(f"**{a['title']}** — [{a['url']}]({a['url']})")
-        st.caption(f"CWE {a['cwe']} · {a['cvss_vector']} · {t('출처 요청 URL')}: {a['request_url']} / {a['detail_url']} · {t('수집')} {a['fetched_at']} · sha256 {a['sha256']}")
+        st.caption(f"CWE {a['cwe']} · {a['cvss_vector']} · {t('출처 요청 URL')}: {a['request_url']} / {a['detail_url']} · {t('수집')} {kst(a['fetched_at'])} · sha256 {a['sha256']}")
         if st.button(t("번역 (보안 용어집 적용)")):  # 권고 요약·영향 조건·판정 근거를 화면 언어로 번역
             texts = [x for x in (a["summary"], a["conditions_text"]) if x] + [
                 r["reason"] for r in db.execute("SELECT reason FROM verdict WHERE advisory_id=?", (sel,))]
