@@ -381,3 +381,9 @@ def test_connect_adds_notes_column_to_old_kev_table(tmp_path):
         old.execute("CREATE TABLE kev(cve_id TEXT PRIMARY KEY, date_added TEXT, due_date TEXT, ransomware TEXT, "
                     "required_action TEXT, name TEXT, vendor_project TEXT, product TEXT)")
     assert [r[1] for r in connect(p).execute("PRAGMA table_info(kev)")][-1] == "notes"
+
+
+def test_column_help_has_english():
+    import i18n
+    assert [k for k, v in i18n.COL_HELP.items() if v not in i18n.EN] == []
+    assert list(i18n.COL_HELP) == ["ID", "제목", "CVSS", "등급", "악용", "KEV", "발견일(KST)", "수정일(KST)", "출처"]

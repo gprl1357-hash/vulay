@@ -116,8 +116,12 @@ elif page == "취약점·판정":
             except Exception as e:
                 st.warning(f"{t('KEV 갱신 실패 — 기존 데이터 유지')}: {e}")
     err_at, _, err = (get_meta(db, "last_collect_error") or "").partition(" ")  # "ISO시각 메시지"
-    st.caption(f"{t('마지막 수집')}: {kst(get_meta(db, 'last_collect_at')) or t('없음')}" + (f"  · {t('오류')}: {kst(err_at)} {err}" if err else ""))
-    st.caption(f"{t('KEV 갱신')}: {kst(get_meta(db, 'kev_synced_at')) or t('없음')} · {t('KEV 기한은 미국 연방기관 기준입니다. 미등재(-)가 악용 없음을 뜻하지는 않습니다.')}")
+    status = [f"🕒 {t('마지막 수집')}: {kst(get_meta(db, 'last_collect_at')) or t('없음')}",
+              f"🕒 {t('KEV 갱신')}: {kst(get_meta(db, 'kev_synced_at')) or t('없음')}"]
+    if err:
+        status.append(f"⚠️ {t('오류')}: {kst(err_at)} {err}")
+    status.append(f"ℹ️ {t('각 컬럼 제목에 마우스를 올리면 설명이 보입니다.')}")
+    st.caption("  \n".join(status))  # 공백 두 칸 + 줄바꿈 = 마크다운 줄바꿈
     advs = db.execute("SELECT * FROM advisory ORDER BY modified DESC").fetchall()
     kevs = {r["cve_id"]: r for r in db.execute("SELECT k.* FROM kev k JOIN advisory a ON a.cve_id=k.cve_id")}
 
@@ -130,7 +134,12 @@ elif page == "취약점·판정":
     picked = st.dataframe([{"ID": a["id"], t("제목"): a["title"], "CVSS": a["cvss_score"], t("등급"): a["cvss_severity"],
                    t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], "KEV": kev_cell(a["cve_id"]), t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
                    t("출처"): a["url"]} for a in advs],  # a["url"]은 해당 권고 상세 페이지
-                 column_config={t("제목"): st.column_config.TextColumn(t("제목"), width="medium"), "KEV": st.column_config.TextColumn("KEV", width="medium"), t("출처"): st.column_config.LinkColumn(t("출처"), display_text=t("원문 확인"))},
+                 column_config={t(c): kind(t(c), help=t(i18n.COL_HELP[c]), **opt) for c, kind, opt in (
+                     ("ID", st.column_config.TextColumn, {}), ("제목", st.column_config.TextColumn, {"width": "medium"}),
+                     ("CVSS", st.column_config.NumberColumn, {}), ("등급", st.column_config.TextColumn, {}),
+                     ("악용", st.column_config.TextColumn, {}), ("KEV", st.column_config.TextColumn, {"width": "medium"}),
+                     ("발견일(KST)", st.column_config.TextColumn, {}), ("수정일(KST)", st.column_config.TextColumn, {}),
+                     ("출처", st.column_config.LinkColumn, {"display_text": t("원문 확인")}))},
                  on_select="rerun", selection_mode="single-cell", key="advisories",
                  width='stretch')
     cells = picked.selection.cells  # [(행 번호, 컬럼명)] — 행 번호는 advs 순서
@@ -139,14 +148,26 @@ elif page == "취약점·판정":
     elif advs:
         sel = advs[cells[0][0]]["id"]
         a = db.execute("SELECT * FROM advisory WHERE id=?", (sel,)).fetchone()
-        st.markdown(f"**{a['title']}** — [{a['url']}]({a['url']})")
-        st.caption(f"CWE {a['cwe']} · {a['cvss_vector']} · {t('출처 요청 URL')}: {a['request_url']} / {a['detail_url']} · {t('수집')} {kst(a['fetched_at'])} · sha256 {a['sha256']}")
+        st.markdown(f"**{a['title']}**  \n🔗 [{a['url']}]({a['url']})")
+        st.caption("\n".join((
+            f"- CWE: {a['cwe']}",
+            f"- CVSS: `{a['cvss_vector']}`",
+            f"- {t('수집')}: {kst(a['fetched_at'])}",
+            f"- {t('출처 요청 URL')}:",
+            f"    - {a['request_url']}",
+            f"    - {a['detail_url']}",
+            f"- sha256: `{a['sha256']}`")))
         k = kevs.get(a["cve_id"])
         if k:  # requiredAction은 CISA 원문 그대로
             urls = kev.links(k["notes"])
-            st.warning(f"**CISA KEV** · {t('등재일')} {k['date_added']} · {t('CISA 조치 기한(미 연방기관)')} {k['due_date']} · "
-                       f"{t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}\n\n{k['required_action']}"
-                       + ("\n\nNotes:\n" + "\n".join(f"- <{u}>" for u in urls) if urls else ""))
+            box = [f"**⚠️ CISA KEV {t('등재')}**",
+                   "\n".join((f"- {t('등재일')}: {k['date_added']}",
+                              f"- {t('CISA 조치 기한(미 연방기관)')}: **{k['due_date']}**",
+                              f"- {t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}")),
+                   f"**📋 {t('조치 요구 (CISA 원문)')}**", k["required_action"]]
+            if urls:
+                box += [f"**🔗 {t('참고 링크')}**", "\n".join(f"- <{u}>" for u in urls)]
+            st.warning("\n\n".join(box))
         if st.button(t("번역 (보안 용어집 적용)")):  # 권고 요약·영향 조건·판정 근거를 화면 언어로 번역
             texts = [x for x in (a["summary"], a["conditions_text"]) if x] + [
                 r["reason"] for r in db.execute("SELECT reason FROM verdict WHERE advisory_id=?", (sel,))]
@@ -173,7 +194,8 @@ elif page == "취약점·판정":
         mail_lang = st.selectbox(t("메일 언어"), list(LANGS), index=list(LANGS).index(lang), format_func=LANGS.get)
         for v in db.execute("SELECT v.*, c.name FROM verdict v JOIN customer c ON c.id=v.customer_id WHERE advisory_id=?", (sel,)):
             st.markdown(f"**{v['name']}** {EMOJI[v['result']]} {t(v['result'])}")
-            st.caption(shown(v["reason"]))
+            # 자산(" | ")은 항목으로, 자산 안의 근거("; ")는 줄바꿈으로
+            st.caption("\n".join("- " + x.replace("; ", "  \n  ↳ ") for x in shown(v["reason"]).split(" | ")))
             if v["result"] != "not_affected" and st.button(t("초안 생성"), key=f"d{v['customer_id']}"):
                 cust = dict(db.execute("SELECT * FROM customer WHERE id=?", (v["customer_id"],)).fetchone())
                 assets = [{k: x[k] for k in ("product", "version", "attrs")} for x in assets_of(cust["id"])]

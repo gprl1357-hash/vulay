@@ -30,7 +30,28 @@ FAQ = [  # (질문, 답변). 항목을 늘릴 때는 EN에 두 문장의 영문�
      "그래서 Vulay는 Vendor Advisory를 기준으로 안내하고, CISA KEV 등재 여부는 우선순위 참고용으로만 표시합니다."),
 ]
 
+COL_HELP = {  # 취약점 목록 컬럼 설명 (마우스 오버). EN에 영문을 함께 넣는다 (테스트가 확인).
+    'ID': '**권고 식별자**\n\n- CVE-… : 개별 취약점\n- PAN-SA-… : 벤더 묶음 권고',
+    '제목': '**벤더 권고 제목** (원문)\n\n칸을 선택하면 아래에 상세 내용 표시',
+    'CVSS': '**CVSS 기본 점수**\n\n- 범위: 0 ~ 10\n- 높을수록 위험',
+    '등급': '**심각도 등급**\n\nCRITICAL → HIGH → MEDIUM → LOW → NONE',
+    '악용': '**벤더가 밝힌 실제 악용 여부**\n\n- 확인됨: 공격 확인\n- 미확인: 확인된 공격 없음\n- \\- : 정보 없음',
+    'KEV': '**CISA 악용 확인 목록(KEV)**\n\n- 등재: 목록에 있음\n- 기한: 미 연방기관의 조치 기한\n- 랜섬웨어: 랜섬웨어 악용 확인\n- \\- : 미등재 (안전하다는 뜻 아님)',
+    '발견일(KST)': '**벤더의 권고 최초 게시 시각**\n\n- 기준: 한국시간\n- 실제 취약점 발견일과 다를 수 있음',
+    '수정일(KST)': '**권고 마지막 수정 시각**\n\n- 기준: 한국시간\n- 목록 정렬 기준 (최신 순)',
+    '출처': "**벤더 권고 원문**\n\n'원문 확인' 선택 시 해당 권고 페이지로 이동",
+}
+
 EN = {
+    COL_HELP['ID']: '**Advisory ID**\n\n- CVE-… : single vulnerability\n- PAN-SA-… : vendor bulletin',
+    COL_HELP['제목']: '**Vendor advisory title** (original)\n\nSelect a cell to see details below',
+    COL_HELP['CVSS']: '**CVSS base score**\n\n- Range: 0 to 10\n- Higher is more severe',
+    COL_HELP['등급']: '**Severity rating**\n\nCRITICAL → HIGH → MEDIUM → LOW → NONE',
+    COL_HELP['악용']: '**Exploitation reported by the vendor**\n\n- Confirmed: attacks observed\n- Not confirmed: none observed\n- \\- : no information',
+    COL_HELP['KEV']: '**CISA Known Exploited Vulnerabilities**\n\n- Listed: in the catalog\n- due: deadline for US federal agencies\n- ransomware: used in ransomware\n- \\- : not listed (does not mean safe)',
+    COL_HELP['발견일(KST)']: '**When the vendor first published the advisory**\n\n- Time zone: KST\n- May differ from the actual discovery date',
+    COL_HELP['수정일(KST)']: '**When the advisory was last updated**\n\n- Time zone: KST\n- List sort order (newest first)',
+    COL_HELP['출처']: "**Original vendor advisory**\n\nSelect 'View source' to open the advisory page",
     "자주 묻는 질문": "FAQ", "자주 묻는 질문과 답변": "Common questions",
     FAQ[0][0]: "How does CISA KEV differ from a Vendor Advisory?",
     FAQ[0][1]: "CISA KEV is a catalog that lists only vulnerabilities with confirmed evidence of active exploitation. "
@@ -72,6 +93,8 @@ EN = {
         "KEV due dates apply to US federal agencies. Not listed (-) does not mean not exploited.",
     "등재": "Listed", "기한": "due", "랜섬웨어": "ransomware", "등재일": "Added",
     "CISA 조치 기한(미 연방기관)": "CISA due date (US federal agencies)", "랜섬웨어 사용": "Ransomware use",
+    "각 컬럼 제목에 마우스를 올리면 설명이 보입니다.": "Hover over a column title to see what it means.",
+    "조치 요구 (CISA 원문)": "Required action (CISA original)", "참고 링크": "References",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",
