@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS catalog_version(
   product_id INTEGER, version TEXT, missing INTEGER DEFAULT 0, UNIQUE(product_id, version));
 CREATE TABLE IF NOT EXISTS kev(
   cve_id TEXT PRIMARY KEY, date_added TEXT, due_date TEXT, ransomware TEXT,
-  required_action TEXT, name TEXT, vendor_project TEXT, product TEXT);
+  required_action TEXT, name TEXT, vendor_project TEXT, product TEXT, notes TEXT);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS customer(
   id INTEGER PRIMARY KEY, name TEXT UNIQUE, contact_name TEXT, contact_email TEXT);
@@ -39,6 +39,8 @@ def connect(path=None):
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
+    if "notes" not in [r[1] for r in db.execute("PRAGMA table_info(kev)")]:  # notes 열 없이 만든 기존 DB
+        db.execute("ALTER TABLE kev ADD COLUMN notes TEXT")
     return db
 
 

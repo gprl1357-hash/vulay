@@ -360,6 +360,9 @@ def test_kev_sync_joins_advisory_and_keeps_data_on_bad_response(db):
     q = "SELECT k.due_date FROM kev k JOIN advisory a ON a.cve_id=k.cve_id"
     assert [r[0] for r in db.execute(q)] == ["2026-12-14"]
     item = good["vulnerabilities"][0]
+    notes = db.execute("SELECT notes FROM kev").fetchone()[0]
+    assert kev.links(notes) == ["https://example.com/a", "https://nvd.nist.gov/vuln/detail/CVE-2026-0342"]
+    assert kev.links(None) == []
     for bad in ([], {**good, "count": 2}, {"count": 0, "vulnerabilities": []},
                 {"count": 1, "vulnerabilities": [{**item, "dueDate": None}]},
                 {"count": 1, "vulnerabilities": [{**item, "cveID": "x"}]},
@@ -369,3 +372,12 @@ def test_kev_sync_joins_advisory_and_keeps_data_on_bad_response(db):
         assert [r[0] for r in db.execute(q)] == ["2026-12-14"]
     with pytest.raises(portal.PortalError):
         kev.sync(db, {**ref, "url": "https://example.com/kev.json"}, kev_session(good))
+
+
+def test_connect_adds_notes_column_to_old_kev_table(tmp_path):
+    import sqlite3
+    p = str(tmp_path / "old.db")
+    with sqlite3.connect(p) as old:
+        old.execute("CREATE TABLE kev(cve_id TEXT PRIMARY KEY, date_added TEXT, due_date TEXT, ransomware TEXT, "
+                    "required_action TEXT, name TEXT, vendor_project TEXT, product TEXT)")
+    assert [r[1] for r in connect(p).execute("PRAGMA table_info(kev)")][-1] == "notes"

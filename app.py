@@ -143,8 +143,10 @@ elif page == "취약점·판정":
         st.caption(f"CWE {a['cwe']} · {a['cvss_vector']} · {t('출처 요청 URL')}: {a['request_url']} / {a['detail_url']} · {t('수집')} {kst(a['fetched_at'])} · sha256 {a['sha256']}")
         k = kevs.get(a["cve_id"])
         if k:  # requiredAction은 CISA 원문 그대로
+            urls = kev.links(k["notes"])
             st.warning(f"**CISA KEV** · {t('등재일')} {k['date_added']} · {t('CISA 조치 기한(미 연방기관)')} {k['due_date']} · "
-                       f"{t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}\n\n{k['required_action']}")
+                       f"{t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}\n\n{k['required_action']}"
+                       + ("\n\nNotes:\n" + "\n".join(f"- <{u}>" for u in urls) if urls else ""))
         if st.button(t("번역 (보안 용어집 적용)")):  # 권고 요약·영향 조건·판정 근거를 화면 언어로 번역
             texts = [x for x in (a["summary"], a["conditions_text"]) if x] + [
                 r["reason"] for r in db.execute("SELECT reason FROM verdict WHERE advisory_id=?", (sel,))]

@@ -10,6 +10,11 @@ class KevError(Exception):
     pass
 
 
+def links(notes):
+    """notes(외부 텍스트)에서 https 주소만. 마크다운을 깨는 문자 앞에서 자른다."""
+    return list(dict.fromkeys(u.rstrip(".,)") for u in re.findall(r"https://[^\s;<>\"'`]+", notes or "")))
+
+
 def _rows(data):
     bad = KevError("KEV 응답 구조가 예상과 다름 — 갱신 중단, 기존 데이터 유지")
     items = data.get("vulnerabilities") if isinstance(data, dict) else None
@@ -20,7 +25,7 @@ def _rows(data):
         if not isinstance(x, dict):
             raise bad
         v = [x.get(k) for k in ("cveID", "dateAdded", "dueDate", "knownRansomwareCampaignUse",
-                                "requiredAction", "vulnerabilityName", "vendorProject", "product")]
+                                "requiredAction", "vulnerabilityName", "vendorProject", "product")] + [x.get("notes", "")]
         if not all(isinstance(s, str) for s in v) or not re.fullmatch(r"CVE-\d{4}-\d{4,}", v[0]) \
                 or not all(re.fullmatch(r"\d{4}-\d\d-\d\d", d) for d in v[1:3]) or v[0] in rows:
             raise bad
@@ -38,6 +43,6 @@ def sync(db, ref, session=portal.requests):
     rows = _rows(data)
     with db:  # 한 트랜잭션: 실패하면 기존 데이터 그대로
         db.execute("DELETE FROM kev")
-        db.executemany("INSERT INTO kev VALUES(?,?,?,?,?,?,?,?)", rows)
+        db.executemany("INSERT INTO kev VALUES(?,?,?,?,?,?,?,?,?)", rows)
     set_meta(db, "kev_synced_at", datetime.now(timezone.utc).isoformat(timespec="seconds"))
     return len(rows)
