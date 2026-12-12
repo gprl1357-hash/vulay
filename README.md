@@ -24,7 +24,7 @@ python -m pytest -q tests                                    # 네트워크·API
 ## 판정 규칙 (mapping.py)
 제품 일치 → 버전 → 구성 조건. 버전은 같은 `X.Y` 브랜치에서 패치 번호가 같거나 큰 가장 가까운 `<` 임계값 하나와만 비교.
 해석 불가 버전, 브랜치 미나열, 필요한 속성 없음 → `under_investigation`. Prisma Access는 `dataplane_panos` 속성의 PAN-OS 버전으로 비교.
-`on Windows/Panorama` 한정 임계값은 `platform` 속성으로 비교. 권고에 규칙이 없으면 결과에 "구성 조건 미검증" 표시.
+`on Windows/Panorama` 한정 임계값은 `platform` 속성으로 비교(`Windows Server 2022`, `Panorama virtual`, `M-Series` 등은 같은 계열로 인식, 계열을 알 수 없는 값은 `under_investigation`). 권고에 규칙이 없으면 결과에 "구성 조건 미검증" 표시.
 
 ## 알려진 한계
 - 권고의 `product[]`에 없는 제품은 not_affected이나, 제목·요약·영향 조건 본문에 제품명이 나오면 under_investigation (예: 본문에서만 언급되는 Panorama).

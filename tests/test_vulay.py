@@ -68,6 +68,15 @@ def test_platform_qualifier():
     assert mapping.version_status("6.3.2", "< 6.3.3 on Windows", {"platform": "macos"})[0] == "not_affected"
 
 
+@pytest.mark.parametrize("plat,qual,exp", [
+    ("Windows Server 2022", "Windows", "affected"), ("Panorama virtual", "Panorama", "affected"), ("M-Series", "Panorama", "affected"),
+    ("M-600", "Panorama", "affected"), ("PA-5450", "Panorama", "not_affected"), ("firewall managed by Panorama", "Panorama", "not_affected"),
+    ("Linux", "Windows", "not_affected"), ("appliance", "Panorama", "under_investigation"), ("Server 2022", "Windows", "under_investigation"),
+])
+def test_platform_families(plat, qual, exp):
+    assert mapping.version_status("6.3.2", f"< 6.3.3 on {qual}", {"platform": plat})[0] == exp
+
+
 def test_condition_mismatch_and_missing():
     rows = [dict(product="PAN-OS", branch="11.2", affected_raw="< 11.2.10-h20")]
     a = lambda attrs: {"product": "PAN-OS", "version": "11.2.9", "attrs": attrs}

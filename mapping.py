@@ -18,6 +18,22 @@ def load_conditions(path):
             raise ValueError(f"conditions.yaml {adv}: 규칙은 attr + (equals 또는 contains 중 하나)의 목록이어야 함")
     return data
 
+# platform 속성은 자유 입력이라 계열로 묶는다. 값의 앞부분만 본다("firewall managed by Panorama"는 방화벽).
+_PLATFORMS = [(name, re.compile(rx)) for name, rx in (
+    ("panorama", r"(virtual )?panorama\b|m(-series|-?\d{3})\b"), ("windows", r"windows\b"),
+    ("macos", r"mac ?os\b|os x\b"), ("linux", r"(linux|ubuntu|rhel|red hat|centos)\b"),
+    ("android", r"android\b"), ("ios", r"ios\b"), ("chromeos", r"chrome ?os\b"),
+    ("firewall", r"(firewall|ngfw)\b|(pa|vm|cn)-(series|\d)"))]
+
+
+def _platform_match(plat, qual):
+    """자산 플랫폼이 한정 플랫폼인가: True/False, 알 수 없으면 None."""
+    plat, qual = plat.strip().lower(), qual.strip().lower()
+    if plat == qual:
+        return True
+    a, b = (next((n for n, rx in _PLATFORMS if rx.match(x)), None) for x in (plat, qual))
+    return None if a is None or b is None else a == b
+
 
 def parse_version(s):
     m = _VER.match((s or "").strip())
@@ -50,7 +66,10 @@ def version_status(ver, affected_raw, attrs):
     plat = (attrs.get("platform") or "").lower()
     if any(c[3] for c in clauses) and not plat:
         return UNK, f"영향 범위에 플랫폼 한정이 있음({affected_raw}) — 속성 platform 필요"
-    clauses = [c for c in clauses if not c[3] or c[3].lower() == plat]
+    hits = [_platform_match(plat, c[3]) if c[3] else True for c in clauses]
+    if None in hits:
+        return UNK, f"platform '{plat}'이 영향 범위의 플랫폼 한정({affected_raw})에 해당하는지 알 수 없음"
+    clauses = [c for c, hit in zip(clauses, hits) if hit]
     v = parse_version(ver)
     if v is None:
         return UNK, f"버전 '{ver}' 형식을 해석할 수 없음"
