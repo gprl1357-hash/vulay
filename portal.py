@@ -22,6 +22,15 @@ def load_portals(path=HERE / "advisory_portals.yaml"):
     return out
 
 
+def load_reference(name, path=HERE / "advisory_portals.yaml"):
+    """references 항목 하나(없거나 꺼져 있으면 None). 포털과 같은 도메인 검사를 거친다."""
+    for p in yaml.safe_load(Path(path).read_text()).get("references", []):
+        if p["name"] == name and p.get("enabled"):
+            check_url(p["url"], p["allowed_domain"])
+            return p
+    return None
+
+
 def check_url(url, allowed_domain):
     u = urlsplit(url)
     try:

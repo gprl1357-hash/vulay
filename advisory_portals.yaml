@@ -6,3 +6,10 @@ portals:
     allowed_domain: security.paloaltonetworks.com
     format: json
     enabled: true
+
+# 참고 출처: 권고 수집 대상이 아니라 표시용 보조 데이터(CISA KEV).
+references:
+  - name: CISA KEV
+    url: https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json
+    allowed_domain: www.cisa.gov
+    enabled: true

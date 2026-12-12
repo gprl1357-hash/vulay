@@ -27,7 +27,7 @@ FAQ = [  # (질문, 답변). 항목을 늘릴 때는 EN에 두 문장의 영문�
     ("CISA KEV와 Vendor Advisory(벤더 보안권고)는 무엇이 다른가요?",
      "CISA KEV는 실제 악용 증거가 확인된 취약점만 등재하는 목록입니다. Vendor Advisory는 악용 여부와 관계없이 벤더가 취약점을 확인하면 게시하며, 보통 수정 버전이나 임시 조치를 함께 안내합니다. "
      "AI로 공격 도구를 만드는 속도가 빨라진 요즘은 KEV 등재를 기다리면 늦을 수 있으므로, 공개된 취약점은 악용될 수 있다고 보고 대응해야 합니다. "
-     "그래서 Vulay는 CISA KEV를 별도로 제공하지 않고 Vendor Advisory를 기준으로 안내합니다."),
+     "그래서 Vulay는 Vendor Advisory를 기준으로 안내하고, CISA KEV 등재 여부는 우선순위 참고용으로만 표시합니다."),
 ]
 
 EN = {
@@ -36,7 +36,7 @@ EN = {
     FAQ[0][1]: "CISA KEV is a catalog that lists only vulnerabilities with confirmed evidence of active exploitation. "
                "A Vendor Advisory is published once the vendor confirms a vulnerability, whether or not it has been exploited, and usually provides a fixed version or a temporary mitigation. "
                "Now that AI has sped up the creation of attack tools, waiting for a KEV listing may be too late, so a disclosed vulnerability should be handled on the assumption that it can be exploited. "
-               "That is why Vulay does not provide CISA KEV separately and bases its guidance on Vendor Advisories.",
+               "So Vulay bases its guidance on Vendor Advisories and shows CISA KEV listing only as a reference for prioritization.",
     "권고 수집·고객별 영향 판정": "Advisories & impact", "메일 초안 검토·승인·내보내기": "Review mail drafts",
     "고객사·자산·구성 속성 등록": "Customers & assets", "제품·버전 목록 동기화": "Product/version list",
     "메뉴": "Menu", "취약점·판정": "Vulnerabilities & Verdicts", "초안 검토": "Draft Review",
@@ -67,6 +67,11 @@ EN = {
     "번역본": "Translation", "원문": "Original",
     "'확인 필요' 항목이 남아 있어 승인할 수 없습니다. 본문을 채우거나 지워 주세요.":
         "Cannot approve: placeholders that need confirmation remain. Fill in or remove them.",
+    "KEV 갱신": "KEV synced", "KEV 갱신 실패 — 기존 데이터 유지": "KEV sync failed — existing data kept",
+    "KEV 기한은 미국 연방기관 기준입니다. 미등재(-)가 악용 없음을 뜻하지는 않습니다.":
+        "KEV due dates apply to US federal agencies. Not listed (-) does not mean not exploited.",
+    "등재": "Listed", "기한": "due", "랜섬웨어": "ransomware", "등재일": "Added",
+    "CISA 조치 기한(미 연방기관)": "CISA due date (US federal agencies)", "랜섬웨어 사용": "Ransomware use",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",

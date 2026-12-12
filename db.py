@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS catalog_product(
   missing INTEGER DEFAULT 0, UNIQUE(vendor, name));
 CREATE TABLE IF NOT EXISTS catalog_version(
   product_id INTEGER, version TEXT, missing INTEGER DEFAULT 0, UNIQUE(product_id, version));
+CREATE TABLE IF NOT EXISTS kev(
+  cve_id TEXT PRIMARY KEY, date_added TEXT, due_date TEXT, ransomware TEXT,
+  required_action TEXT, name TEXT, vendor_project TEXT, product TEXT);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS customer(
   id INTEGER PRIMARY KEY, name TEXT UNIQUE, contact_name TEXT, contact_email TEXT);

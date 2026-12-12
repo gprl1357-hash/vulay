@@ -342,3 +342,30 @@ def test_research_warnings_translated():
     import i18n
     assert i18n.warning("추가 조사 출처(내용 확인 필요): https://x", "en").startswith("Researched source")
     assert i18n.warning("추가 조사 실패: APIError", "en") == "Additional research failed: APIError"
+
+
+# --- CISA KEV ---
+def kev_session(data):
+    from types import SimpleNamespace as NS
+    resp = NS(status_code=200, raise_for_status=lambda: None, json=lambda: data)
+    return NS(get=lambda url, **kw: resp)
+
+
+def test_kev_sync_joins_advisory_and_keeps_data_on_bad_response(db):
+    import kev
+    good = json.loads((FX / "kev.json").read_text())
+    ref = portal.load_reference("CISA KEV")
+    assert ref["allowed_domain"] == "www.cisa.gov"
+    assert kev.sync(db, ref, kev_session(good)) == 1
+    q = "SELECT k.due_date FROM kev k JOIN advisory a ON a.cve_id=k.cve_id"
+    assert [r[0] for r in db.execute(q)] == ["2026-12-14"]
+    item = good["vulnerabilities"][0]
+    for bad in ([], {**good, "count": 2}, {"count": 0, "vulnerabilities": []},
+                {"count": 1, "vulnerabilities": [{**item, "dueDate": None}]},
+                {"count": 1, "vulnerabilities": [{**item, "cveID": "x"}]},
+                {"count": 2, "vulnerabilities": [item, item]}):
+        with pytest.raises(kev.KevError):
+            kev.sync(db, ref, kev_session(bad))
+        assert [r[0] for r in db.execute(q)] == ["2026-12-14"]
+    with pytest.raises(portal.PortalError):
+        kev.sync(db, {**ref, "url": "https://example.com/kev.json"}, kev_session(good))

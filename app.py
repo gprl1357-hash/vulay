@@ -3,7 +3,7 @@ import json
 import streamlit as st
 from dotenv import load_dotenv
 
-import advisories, catalog, draft, i18n, mapping, portal
+import advisories, catalog, draft, i18n, kev, mapping, portal
 from db import connect, get_meta
 from seed import seed
 from i18n import kst
@@ -13,6 +13,7 @@ st.set_page_config(page_title="Vulay", layout="wide")
 db = connect()
 seed(db)
 PORTAL = portal.load_portals()[0]
+KEV = portal.load_reference("CISA KEV")
 CONDS = mapping.load_conditions(portal.HERE / "conditions.yaml")
 EMOJI = {"affected": "🔴", "not_affected": "🟢", "under_investigation": "🟡"}
 
@@ -109,13 +110,27 @@ elif page == "취약점·판정":
                 st.warning(e)
         except Exception as e:
             st.error(f"{t('수집 중단')}: {e}")
+        if KEV:  # 권고 수집 결과와 무관하게 별도 처리
+            try:
+                kev.sync(db, KEV)
+            except Exception as e:
+                st.warning(f"{t('KEV 갱신 실패 — 기존 데이터 유지')}: {e}")
     err_at, _, err = (get_meta(db, "last_collect_error") or "").partition(" ")  # "ISO시각 메시지"
     st.caption(f"{t('마지막 수집')}: {kst(get_meta(db, 'last_collect_at')) or t('없음')}" + (f"  · {t('오류')}: {kst(err_at)} {err}" if err else ""))
+    st.caption(f"{t('KEV 갱신')}: {kst(get_meta(db, 'kev_synced_at')) or t('없음')} · {t('KEV 기한은 미국 연방기관 기준입니다. 미등재(-)가 악용 없음을 뜻하지는 않습니다.')}")
     advs = db.execute("SELECT * FROM advisory ORDER BY modified DESC").fetchall()
+    kevs = {r["cve_id"]: r for r in db.execute("SELECT k.* FROM kev k JOIN advisory a ON a.cve_id=k.cve_id")}
+
+    def kev_cell(cve):
+        k = kevs.get(cve)
+        if not k:
+            return "-"
+        return f"{t('등재')} · {t('기한')} {k['due_date']}" + (f" · {t('랜섬웨어')}" if k["ransomware"] == "Known" else "")
+
     picked = st.dataframe([{"ID": a["id"], t("제목"): a["title"], "CVSS": a["cvss_score"], t("등급"): a["cvss_severity"],
-                   t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
+                   t("악용"): {1: t("확인됨"), 0: t("미확인"), None: "-"}[a["exploited"]], "KEV": kev_cell(a["cve_id"]), t("발견일(KST)"): kst(a["published"]), t("수정일(KST)"): kst(a["modified"]),
                    t("출처"): a["url"]} for a in advs],  # a["url"]은 해당 권고 상세 페이지
-                 column_config={t("제목"): st.column_config.TextColumn(t("제목"), width="medium"), t("출처"): st.column_config.LinkColumn(t("출처"), display_text=t("원문 확인"))},
+                 column_config={t("제목"): st.column_config.TextColumn(t("제목"), width="medium"), "KEV": st.column_config.TextColumn("KEV", width="medium"), t("출처"): st.column_config.LinkColumn(t("출처"), display_text=t("원문 확인"))},
                  on_select="rerun", selection_mode="single-cell", key="advisories",
                  width='stretch')
     cells = picked.selection.cells  # [(행 번호, 컬럼명)] — 행 번호는 advs 순서
@@ -126,6 +141,10 @@ elif page == "취약점·판정":
         a = db.execute("SELECT * FROM advisory WHERE id=?", (sel,)).fetchone()
         st.markdown(f"**{a['title']}** — [{a['url']}]({a['url']})")
         st.caption(f"CWE {a['cwe']} · {a['cvss_vector']} · {t('출처 요청 URL')}: {a['request_url']} / {a['detail_url']} · {t('수집')} {kst(a['fetched_at'])} · sha256 {a['sha256']}")
+        k = kevs.get(a["cve_id"])
+        if k:  # requiredAction은 CISA 원문 그대로
+            st.warning(f"**CISA KEV** · {t('등재일')} {k['date_added']} · {t('CISA 조치 기한(미 연방기관)')} {k['due_date']} · "
+                       f"{t('랜섬웨어 사용')}: {t('확인됨') if k['ransomware'] == 'Known' else t('미확인')}\n\n{k['required_action']}")
         if st.button(t("번역 (보안 용어집 적용)")):  # 권고 요약·영향 조건·판정 근거를 화면 언어로 번역
             texts = [x for x in (a["summary"], a["conditions_text"]) if x] + [
                 r["reason"] for r in db.execute("SELECT reason FROM verdict WHERE advisory_id=?", (sel,))]
