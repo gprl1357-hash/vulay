@@ -279,7 +279,7 @@ def test_ui_strings_translated():
     import re
     import i18n
     src = (Path(__file__).parent.parent / "app.py").read_text()
-    keys = set(re.findall(r'\bt\(\s*"([^"]*[가-힣][^"]*)"', src)) | {"(새 고객사)", "직접 입력", "초안", "승인", "반려", "저장(초안)"}
+    keys = set(re.findall(r'\bt\(\s*"([^"]*[가-힣][^"]*)"', src)) | {"직접 입력", "초안", "승인", "반려", "저장(초안)"}
     assert [k for k in keys if k not in i18n.EN] == []
     t = i18n.translator("en")
     assert t("{cnt}건 수집", cnt=3) == "3 collected" and i18n.translator("ko")("{cnt}건 수집", cnt=3) == "3건 수집"
@@ -434,5 +434,30 @@ def test_app_without_auth_marks_required_fields(tmp_path, monkeypatch):
     at = run_app(tmp_path, monkeypatch)
     assert not at.exception and at.header
     at.sidebar.radio[1].set_value("고객사 등록").run()
-    assert at.text_input[0].label == "고객사명 :red[*]"
-    assert "담당자 이름" in [x.label for x in at.text_input]
+    assert [b.label for b in at.main.button] == ["새 고객사 등록", "자산 등록"] and not at.text_input  # 평소엔 버튼만
+    at.main.button[0].click().run()
+    assert [x.label for x in at.text_input] == ["고객사명 :red[*]", "담당자 이름", "담당자 이메일"]
+
+
+def test_app_asset_popup(tmp_path, monkeypatch):
+    at = run_app(tmp_path, monkeypatch)
+    at.sidebar.radio[1].set_value("고객사 등록").run()
+    at.main.button[1].click().run()
+    assert not at.exception
+    assert [x.label for x in at.selectbox][:1] == ["고객사 :red[*]"]
+
+
+def test_add_customer_and_asset(db):
+    from db import add_asset, add_customer
+    cid = add_customer(db, "새고객", "", "")
+    assert cid and add_customer(db, "새고객", "", "") is None
+    aid = add_asset(db, cid, "Palo Alto Networks", "PAN-OS", "11.2.8", False, {"platform": "M-Series"})
+    assert [tuple(r) for r in db.execute("SELECT key,value FROM asset_attr WHERE asset_id=?", (aid,))] == [("platform", "M-Series")]
+
+
+def test_language_change_keeps_menu(tmp_path, monkeypatch):
+    at = run_app(tmp_path, monkeypatch)
+    for menu, lang, title in (("고객사 등록", "en", "Customers"), ("자주 묻는 질문", "ko", "자주 묻는 질문")):
+        at.sidebar.radio[1].set_value(menu).run()
+        at.sidebar.radio[0].set_value(lang).run()
+        assert at.sidebar.radio[1].value == menu and at.header[0].value == title

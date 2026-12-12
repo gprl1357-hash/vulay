@@ -5,7 +5,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 import advisories, catalog, draft, i18n, kev, mapping, portal
-from db import connect, get_meta, give_back, take_use, uses_left
+from db import add_asset, add_customer, connect, get_meta, give_back, take_use, uses_left
 from seed import seed
 from i18n import kst
 
@@ -56,7 +56,10 @@ def spend():
 
 
 MENUS = list(i18n.MENU_DESC)
-page = st.sidebar.radio(t("메뉴"), MENUS, format_func=t, captions=[t(i18n.MENU_DESC[m]) for m in MENUS])
+# 언어를 바꾸면 라벨이 달라져 위젯이 새로 만들어지므로, 고른 메뉴를 다시 넣어 유지한다
+if "page" in st.session_state:
+    st.session_state["page"] = st.session_state["page"]
+page = st.sidebar.radio(t("메뉴"), MENUS, format_func=t, captions=[t(i18n.MENU_DESC[m]) for m in MENUS], key="page")
 st.sidebar.caption(f"{t('포털')}: {PORTAL['name']}\n\n{t('허용 도메인')}: {PORTAL['allowed_domain']}")
 
 
@@ -87,44 +90,60 @@ if page == "카탈로그":
 # ───────── 고객사 등록
 elif page == "고객사 등록":
     st.header(t("고객사 등록"))
-    existing = [r["name"] for r in db.execute("SELECT name FROM customer ORDER BY id")]
-    target = st.selectbox(t("고객사"), ["(새 고객사)"] + existing, format_func=t)
-    if target == "(새 고객사)":
+
+    def customer_form():  # 팝업 내용
         name = st.text_input(required("고객사명"))
         c1, c2 = st.columns(2)
         cn, ce = c1.text_input(t("담당자 이름")), c2.text_input(t("담당자 이메일"))
-    st.caption(f":red[*] {t('필수 입력')}")
-    st.subheader(t("자산 추가"))
-    vendor = st.selectbox(t("벤더"), [PORTAL["vendor"]])
-    prods = [r["name"] for r in db.execute("SELECT name FROM catalog_product WHERE missing=0 ORDER BY name")]
-    if not prods:
-        st.warning(t("카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요."))
-    product = st.selectbox(required("제품"), prods)
-    vers = [r["version"] for r in db.execute(
-        "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name=? AND v.missing=0", (product,))]
-    pick = st.selectbox(required("버전"), vers + ["직접 입력"], format_func=t)
-    custom = pick == "직접 입력"
-    version = st.text_input(required("버전 직접 입력")) if custom else pick
-    st.caption(t("구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요."))
-    attr_text = st.text_area(t("구성 속성"), placeholder="auth_method=SAML\nidp=Entra ID")
-    if st.button(t("저장")):
-        attrs = dict(l.split("=", 1) for l in attr_text.splitlines() if "=" in l)
-        attrs = {k.strip(): v.strip() for k, v in attrs.items()}
-        if target == "(새 고객사)":
-            if not name.strip() or not version.strip():
-                st.error(t("고객사명과 버전은 필수입니다."))
-                st.stop()
-            cid = db.execute("INSERT INTO customer(name,contact_name,contact_email) VALUES(?,?,?)", (name.strip(), cn, ce)).lastrowid
-        else:
-            cid = db.execute("SELECT id FROM customer WHERE name=?", (target,)).fetchone()[0]
-        aid = db.execute("INSERT INTO asset(customer_id,vendor,product,version,custom) VALUES(?,?,?,?,?)",
-                         (cid, vendor, product, version.strip(), int(custom))).lastrowid
-        db.executemany("INSERT INTO asset_attr VALUES(?,?,?)", [(aid, k, v) for k, v in attrs.items()])
-        db.commit()
-        st.success(t("저장했습니다."))
+        st.caption(f":red[*] {t('필수 입력')}")
+        if st.button(t("저장"), type="primary"):
+            if not name.strip():
+                st.error(t("고객사명은 필수입니다."))
+            elif add_customer(db, name.strip(), cn, ce) is None:
+                st.error(t("이미 등록된 고객사명입니다."))
+            else:
+                st.session_state["flash"] = "고객사를 등록했습니다. 이어서 자산을 등록하세요."
+                st.rerun()  # 팝업 닫기
+
+    def asset_form():
+        ids = {r["name"]: r["id"] for r in db.execute("SELECT id,name FROM customer ORDER BY id")}
+        target = st.selectbox(required("고객사"), list(ids), index=len(ids) - 1)  # 방금 등록한 고객사가 기본
+        vendor = st.selectbox(t("벤더"), [PORTAL["vendor"]])
+        prods = [r["name"] for r in db.execute("SELECT name FROM catalog_product WHERE missing=0 ORDER BY name")]
+        if not prods:
+            st.warning(t("카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요."))
+        product = st.selectbox(required("제품"), prods)
+        vers = [r["version"] for r in db.execute(
+            "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name=? AND v.missing=0", (product,))]
+        pick = st.selectbox(required("버전"), vers + ["직접 입력"], format_func=t)
+        custom = pick == "직접 입력"
+        version = st.text_input(required("버전 직접 입력")) if custom else pick
+        st.caption(t("구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요."))
+        attr_text = st.text_area(t("구성 속성"), placeholder="auth_method=SAML\nidp=Entra ID")
+        st.caption(f":red[*] {t('필수 입력')}")
+        if st.button(t("저장"), type="primary"):
+            if not product or not version.strip():
+                st.error(t("제품과 버전은 필수입니다."))
+            else:
+                attrs = dict(l.split("=", 1) for l in attr_text.splitlines() if "=" in l)
+                add_asset(db, ids[target], vendor, product, version.strip(), custom,
+                          {k.strip(): v.strip() for k, v in attrs.items()})
+                st.session_state["flash"] = "자산을 등록했습니다."
+                st.rerun()
+
+    c1, c2, _ = st.columns([2, 2, 3])
+    if c1.button(t("새 고객사 등록"), icon=":material/person_add:", width="stretch"):
+        st.dialog(t("새 고객사 등록"))(customer_form)()
+    has_customer = db.execute("SELECT 1 FROM customer").fetchone() is not None
+    if c2.button(t("자산 등록"), icon=":material/add:", width="stretch", disabled=not has_customer):
+        st.dialog(t("자산 등록"))(asset_form)()
+    if "flash" in st.session_state:
+        st.success(t(st.session_state.pop("flash")))
     st.subheader(t("등록된 고객사"))
     for c in db.execute("SELECT * FROM customer ORDER BY id"):
         with st.expander(f"{c['name']} — {c['contact_name']} <{c['contact_email']}>"):
+            if not db.execute("SELECT 1 FROM asset WHERE customer_id=?", (c["id"],)).fetchone():
+                st.write(t("등록된 자산 없음"))
             for a in db.execute("SELECT * FROM asset WHERE customer_id=?", (c["id"],)):
                 missing = db.execute("SELECT 1 FROM catalog_product p LEFT JOIN catalog_version v ON v.product_id=p.id AND v.version=? "
                                      "WHERE p.name=? AND (p.missing=1 OR v.missing=1)", (a["version"], a["product"])).fetchone()

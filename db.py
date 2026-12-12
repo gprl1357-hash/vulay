@@ -67,6 +67,24 @@ def uses_left(db, account, limit=FREE_LIMIT):
     return limit - (r[0] if r else 0)
 
 
+def add_customer(db, name, contact_name, contact_email):
+    """새 고객사 id. 같은 이름이 있으면 None."""
+    try:
+        with db:
+            return db.execute("INSERT INTO customer(name,contact_name,contact_email) VALUES(?,?,?)",
+                              (name, contact_name, contact_email)).lastrowid
+    except sqlite3.IntegrityError:
+        return None
+
+
+def add_asset(db, customer_id, vendor, product, version, custom, attrs):
+    with db:
+        aid = db.execute("INSERT INTO asset(customer_id,vendor,product,version,custom) VALUES(?,?,?,?,?)",
+                         (customer_id, vendor, product, version, int(custom))).lastrowid
+        db.executemany("INSERT INTO asset_attr VALUES(?,?,?)", [(aid, k, v) for k, v in attrs.items()])
+    return aid
+
+
 def set_meta(db, key, value):
     db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (key, value))
     db.commit()
