@@ -1,0 +1,62 @@
+"""한/영 화면 문구 + 보안 용어집. 한국어 원문이 키이며, 영문 사전에 없으면 원문을 그대로 쓴다."""
+
+# (영문, 한글) — 번역·영문 메일 작성 시 LLM에 주입해 보안 용어를 일관되게 쓰게 한다.
+GLOSSARY = [
+    ("Vulnerability", "취약점"), ("Security Advisory", "보안 권고"), ("Affected", "영향받음"),
+    ("Not affected", "영향 없음"), ("Under investigation", "조사 중"), ("Patch", "패치"),
+    ("Hotfix", "핫픽스"), ("Mitigation", "완화 조치"), ("Workaround", "우회 방법"),
+    ("Remote Code Execution (RCE)", "원격 코드 실행"), ("Denial of Service (DoS)", "서비스 거부"),
+    ("Authentication", "인증"), ("Authorization", "인가"), ("Authentication bypass", "인증 우회"),
+    ("Privilege escalation", "권한 상승"), ("Improper validation", "부적절한 검증"),
+    ("Signature validation", "서명 검증"), ("Injection", "인젝션"), ("Cross-Site Scripting (XSS)", "크로스 사이트 스크립팅"),
+    ("Information disclosure", "정보 노출"), ("Exploit", "익스플로잇"), ("Exploited in the wild", "실제 공격에 악용됨"),
+    ("Zero-day", "제로데이"), ("Severity", "심각도"), ("Threat Prevention", "위협 방지"),
+    ("Threat signature", "위협 시그니처"), ("Firewall", "방화벽"), ("Data plane", "데이터 플레인"),
+    ("Management interface", "관리 인터페이스"), ("Configuration", "구성"), ("Fixed version", "수정 버전"),
+    ("Affected version", "영향받는 버전"), ("Maintenance mode", "유지보수 모드"),
+]
+
+EN = {
+    "메뉴": "Menu", "취약점·판정": "Vulnerabilities & Verdicts", "초안 검토": "Draft Review",
+    "고객사 등록": "Customers", "카탈로그": "Catalog", "언어": "Language",
+    "포털": "Portal", "허용 도메인": "Allowed domain",
+    "제품 카탈로그": "Product Catalog", "마지막 동기화": "Last synced", "없음": "none",
+    "카탈로그 동기화": "Sync catalog", "제품 {n}개 동기화, 버전까지 받은 제품: {vs}": "{n} products synced; products with versions: {vs}",
+    "동기화 실패 — 기존 카탈로그 유지": "Sync failed — existing catalog kept",
+    "제품": "Product", "버전 동기화 대상": "Version sync", "버전 수": "Versions", "상태": "Status", "목록에서 사라짐": "Removed from list",
+    "고객사": "Customer", "(새 고객사)": "(New customer)", "고객사명": "Customer name",
+    "담당자 이름": "Contact name", "담당자 이메일": "Contact email", "자산 추가": "Add asset", "벤더": "Vendor",
+    "카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요.": "The catalog is empty. Sync it first in the 'Catalog' menu.",
+    "버전": "Version", "직접 입력": "Custom", "버전 직접 입력": "Enter version manually",
+    "구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요.":
+        "Configuration attributes (key=value, one per line). Prisma Access needs the data plane PAN-OS version, e.g. dataplane_panos=11.2.7-h20.",
+    "구성 속성": "Configuration attributes", "저장": "Save", "고객사명과 버전은 필수입니다.": "Customer name and version are required.",
+    "저장했습니다.": "Saved.", "등록된 고객사": "Registered customers", " ✏️직접 입력": " ✏️custom", " ⚠️목록에서 사라짐": " ⚠️removed from list",
+    "취약점 목록": "Vulnerability List", "최근 N건": "Latest N", "권고 수집 (수동)": "Collect advisories (manual)",
+    "{cnt}건 수집": "{cnt} collected", "수집 중단": "Collection aborted", "마지막 수집": "Last collected", "오류": "error",
+    "제목": "Title", "등급": "Severity", "악용": "Exploited", "확인됨": "Confirmed", "미확인": "Not confirmed",
+    "발견일(KST)": "Published (KST)", "수정일(KST)": "Modified (KST)", "출처": "Source",
+    "권고 선택": "Select advisory", "출처 요청 URL": "Source request URL", "수집": "Collected", "영향 조건(원문)": "Affected conditions (original)",
+    "이 권고에는 conditions.yaml 규칙이 없습니다. 구성 조건은 검증되지 않습니다.":
+        "This advisory has no rule in conditions.yaml. Configuration conditions are not verified.",
+    "판정 실행": "Run verdict", "초안 생성": "Generate draft", "메일 언어": "Mail language",
+    "초안 생성 실패": "Draft generation failed", "초안을 만들었습니다. '초안 검토' 메뉴에서 확인하세요.": "Draft created. Review it in the 'Draft Review' menu.",
+    "번역 (보안 용어집 적용)": "Translate (security glossary applied)", "번역 실패": "Translation failed",
+    "번역본": "Translation", "원문": "Original",
+    "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
+    "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
+    "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",
+    "affected": "affected", "not_affected": "not affected", "under_investigation": "under investigation",
+}
+
+
+def translator(lang):
+    """t(원문, **서식값): lang이 'en'이면 영문, 아니면 원문 그대로."""
+    def t(s, **kw):
+        s = EN.get(s, s) if lang == "en" else s
+        return s.format(**kw) if kw else s
+    return t
+
+
+def glossary_text():
+    return "\n".join(f"- {e} = {k}" for e, k in GLOSSARY)

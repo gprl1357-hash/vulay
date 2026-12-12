@@ -240,3 +240,37 @@ def test_check_cve_severity_url(db):
     bad = draft.finalize(GOOD + "\n- CVE-1999-0001 LOW https://evil.example.com/x.", adv["url"])
     p = " ".join(draft.check(bad, inp, adv["url"]))
     assert "CVE-1999-0001" in p and "LOW" in p and "https://evil.example.com/x" in p
+
+
+# --- 한/영 ---
+GOOD_EN = "\n".join(["■ Vulnerability Overview\n- Affects 11.2.7-h26 and earlier.", "■ Affected Scope\n- x", "■ Impact on Your Environment\n- x",
+                     "■ Current Status\n- [Confirmation needed: threat signature]", "■ Requested Actions\n- x"])
+
+
+def test_english_draft(db):
+    res, why, assets, cust = run_customers(db)["샘플A"]
+    adv = dict(db.execute("SELECT * FROM advisory").fetchone())
+    inp = draft.build_input(adv, [], dict(cust), assets, res, why)
+    cl = FakeClient(GOOD_EN + "\n\nReference URL: https://evil.example.com/")
+    body = draft.finalize(draft.generate(inp, cl, "m", lang="en"), adv["url"], "en")
+    assert "Vulnerability = 취약점" in cl.sent["system"] and "English" in cl.sent["system"]  # 보안 용어집 주입
+    assert body.endswith("Reference URL: " + adv["url"]) and "evil.example.com" not in body
+    assert draft.check(body, inp, adv["url"], "en") == [] and draft.lang_of(body) == "en"
+    assert draft.check(body, inp, adv["url"])  # 한국어 기준으로는 섹션 누락
+    assert draft.lang_of(GOOD) == "ko"
+
+
+def test_translate_uses_glossary():
+    cl = FakeClient("서비스 거부")
+    assert draft.translate("Denial of Service", "ko", cl, "m") == "서비스 거부"
+    assert "Korean" in cl.sent["system"] and "Denial of Service (DoS) = 서비스 거부" in cl.sent["system"]
+
+
+def test_ui_strings_translated():
+    import re
+    import i18n
+    src = (Path(__file__).parent.parent / "app.py").read_text()
+    keys = set(re.findall(r'\bt\(\s*"([^"]*[가-힣][^"]*)"', src)) | {"(새 고객사)", "직접 입력", "초안", "승인", "반려", "저장(초안)"}
+    assert [k for k in keys if k not in i18n.EN] == []
+    t = i18n.translator("en")
+    assert t("{cnt}건 수집", cnt=3) == "3 collected" and i18n.translator("ko")("{cnt}건 수집", cnt=3) == "3건 수집"

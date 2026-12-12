@@ -11,7 +11,8 @@ python -m pytest -q tests                                    # 네트워크·API
 
 ## 파일
 `advisory_portals.yaml` 등록 포털(파일로만 편집) · `conditions.yaml` 권고별 구성 조건 규칙 · `portal.py` 도메인 검증 fetch ·
-`advisories.py` 수집/정규화 · `catalog.py` 카탈로그 동기화 · `mapping.py` 판정 · `draft.py` 초안 · `seed.py` 샘플 고객 · `app.py` 화면.
+`advisories.py` 수집/정규화 · `catalog.py` 카탈로그 동기화 · `mapping.py` 판정 · `draft.py` 초안 · `seed.py` 샘플 고객 · `i18n.py` 한/영 화면 문구·보안 용어집 · `app.py` 화면.
+한/영: 사이드바 언어 전환(화면 문구는 사전, 권고 본문·판정 근거는 "번역" 버튼으로 Claude 번역), 메일 초안은 "메일 언어"로 한/영 선택. 번역·영문 초안에는 `i18n.GLOSSARY` 보안 용어집이 프롬프트에 들어간다.
 
 ## 확인한 포털 응답 구조 (2026-12-11 실제 호출, https://security.paloaltonetworks.com)
 - `GET /json` → 최근 권고 25건의 배열. 키: `ID,title,baseScore,baseSeverity,threatScore,threatSeverity,AV,AC,PR,UI,C,I,A,product[],version[],affected[],fixed[],affected_list[],work_around[],solution[],problem[],date,updated`.
