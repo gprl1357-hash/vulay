@@ -65,6 +65,8 @@ EN = {
     "초안 생성 실패": "Draft generation failed", "초안을 만들었습니다. '초안 검토' 메뉴에서 확인하세요.": "Draft created. Review it in the 'Draft Review' menu.",
     "번역 (보안 용어집 적용)": "Translate (security glossary applied)", "번역 실패": "Translation failed",
     "번역본": "Translation", "원문": "Original",
+    "'확인 필요' 항목이 남아 있어 승인할 수 없습니다. 본문을 채우거나 지워 주세요.":
+        "Cannot approve: placeholders that need confirmation remain. Fill in or remove them.",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",
@@ -76,6 +78,8 @@ EN = {
 _WARN = [
     (r"섹션 누락: (.*)", "Missing section: {0}"), (r"입력에 없는 버전/숫자: (.*)", "Version/number not in input: {0}"),
     (r"입력에 없는 CVE ID: (.*)", "CVE ID not in input: {0}"), (r"입력의 심각도\((.*)\)와 다른 심각도: (.*)", "Severity differs from input ({0}): {1}"),
+    (r"추가 조사 출처\(내용 확인 필요\): (.*)", "Researched source (verify the content): {0}"),
+    (r"추가 조사 실패: (.*)", "Additional research failed: {0}"),
     (r"입력에 없는 URL: (.*)", "URL not in input: {0}"), (r"참고 URL이 출처 기록과 다름", "Reference URL differs from the recorded source"),
 ]
 

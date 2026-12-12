@@ -307,3 +307,38 @@ def test_kst_format():
 def test_faq_has_english():
     import i18n
     assert i18n.FAQ and all(s in i18n.EN for item in i18n.FAQ for s in item)
+
+
+# --- 확인 필요: 차단과 추가 조사 ---
+@pytest.mark.parametrize("body,exp", [("[확인 필요: x]", True), ("[ 확인필요 ]", True), ("[Confirmation needed: x]", True),
+                                      ("적용 여부 확인이 필요합니다.", False), ("", False)])
+def test_unresolved(body, exp):
+    assert draft.unresolved(body) is exp
+
+
+def test_research_uses_vendor_domain_and_keeps_original_on_bad_output():
+    from types import SimpleNamespace as NS
+
+    class C:
+        def __init__(self, *replies):
+            self.replies, self.sent, self.messages = list(replies), [], self
+
+        def create(self, **kw):
+            self.sent.append(kw)
+            return self.replies.pop(0)
+
+    hit = NS(type="web_search_tool_result", content=[NS(url="https://docs.paloaltonetworks.com/x")] * 2)
+    cl = C(NS(content=[hit], stop_reason="pause_turn"),
+           NS(content=[NS(type="text", text="찾았습니다\n<email>새 본문</email><sources>https://docs.paloaltonetworks.com/x\nhttps://invented.example</sources>")], stop_reason="end_turn"))
+    body, urls = draft.research("원본 [확인 필요: x]", {"customer": {"name": "비밀고객"}}, "u", cl, "m")
+    assert "비밀고객" not in cl.sent[0]["messages"][0]["content"]  # 고객 정보는 조사에 넘기지 않음
+    assert body == "새 본문" and urls == ["https://docs.paloaltonetworks.com/x"]
+    assert cl.sent[0]["tools"][0]["allowed_domains"] == ["paloaltonetworks.com"] and len(cl.sent) == 2
+    bad = C(NS(content=[NS(type="text", text="형식 없음")], stop_reason="end_turn"))
+    assert draft.research("원본", {}, "u", bad, "m") == ("원본", [])
+
+
+def test_research_warnings_translated():
+    import i18n
+    assert i18n.warning("추가 조사 출처(내용 확인 필요): https://x", "en").startswith("Researched source")
+    assert i18n.warning("추가 조사 실패: APIError", "en") == "Additional research failed: APIError"

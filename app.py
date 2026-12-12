@@ -158,12 +158,20 @@ elif page == "취약점·판정":
                 assets = [{k: x[k] for k in ("product", "version", "attrs")} for x in assets_of(cust["id"])]
                 inp = draft.build_input(dict(a), rows, cust, assets, v["result"], v["reason"])
                 try:
-                    body = draft.finalize(draft.generate(inp, lang=mail_lang), a["url"], mail_lang)
+                    body = draft.generate(inp, lang=mail_lang)
                 except Exception as e:
                     st.error(f"{t('초안 생성 실패')}: {type(e).__name__}: {e}")
                     st.stop()
+                notes = []
+                if draft.unresolved(body):  # '확인 필요'가 남으면 벤더 자료를 추가 조사
+                    try:
+                        body, sources = draft.research(body, inp, a["url"], lang=mail_lang)
+                        notes = [f"추가 조사 출처(내용 확인 필요): {u}" for u in sources]
+                    except Exception as e:
+                        notes = [f"추가 조사 실패: {type(e).__name__}"]
+                body = draft.finalize(body, a["url"], mail_lang)
                 db.execute("INSERT OR REPLACE INTO draft VALUES(?,?,?,?,?,?)",
-                           (sel, cust["id"], body, "초안", json.dumps(draft.check(body, inp, a["url"], mail_lang), ensure_ascii=False), draft.now()))
+                           (sel, cust["id"], body, "초안", json.dumps(draft.check(body, inp, a["url"], mail_lang) + notes, ensure_ascii=False), draft.now()))
                 db.commit()
                 st.success(t("초안을 만들었습니다. '초안 검토' 메뉴에서 확인하세요."))
 
@@ -191,11 +199,14 @@ else:
         c1, c2, c3 = st.columns(3)
         for col, status in zip((c1, c2, c3), ("저장(초안)", "승인", "반려")):
             if col.button(t(status)):
+                if status == "승인" and draft.unresolved(body):
+                    st.error(t("'확인 필요' 항목이 남아 있어 승인할 수 없습니다. 본문을 채우거나 지워 주세요."))
+                    continue
                 db.execute("UPDATE draft SET body=?, status=?, updated_at=? WHERE advisory_id=? AND customer_id=?",
                            (body, "초안" if status.startswith("저장") else status, draft.now(), *k))
                 db.commit()
                 st.rerun()
-        if d["status"] == "승인":
+        if d["status"] == "승인" and not draft.unresolved(body):  # 승인 뒤 고친 본문도 검사
             st.subheader(t("내보내기 (실제 발송은 하지 않음)"))
             st.code(body, language=None)  # 우측 상단 복사 버튼
             st.download_button(t(".eml 저장"), draft.to_eml(f"{draft.SUBJECT[draft.lang_of(body)]} {d['advisory_id']} {d['title']}", d["contact_email"], body),

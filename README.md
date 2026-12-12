@@ -29,4 +29,5 @@ python -m pytest -q tests                                    # 네트워크·API
 ## 알려진 한계
 - 권고의 `product[]`에 없는 제품은 not_affected이나, 제목·요약·영향 조건 본문에 제품명이 나오면 under_investigation (예: 본문에서만 언급되는 Panorama).
 - 구성 조건은 `conditions.yaml`에 사람이 쓴 규칙만 검사(현재 CVE-2026-0342 1건).
+- 초안에 "확인 필요" 표시가 남으면 `paloaltonetworks.com` 도메인 웹 검색(Claude web_search)으로 벤더 사실을 보충한다. 고객사만 아는 사항은 고객에게 묻는 문장으로 쓴다. 표시가 남아 있으면 승인·내보내기를 막는다. 조사 내용은 검토자가 출처로 확인해야 한다.
 - 초안 검사는 입력에 없는 `숫자.숫자` 문자열·CVE ID·URL과 입력과 다른 심각도(CRITICAL/HIGH/MEDIUM/LOW)를 경고로 표시하며 자동 수정하지 않는다.
