@@ -108,6 +108,7 @@ EN = {
     "이미 등록된 고객사명입니다.": "This customer name already exists.",
     "고객사를 등록했습니다. 이어서 자산을 등록하세요.": "Customer added. Now add its assets.",
     "자산을 등록했습니다.": "Asset added.",
+    "담당자 수정": "Edit contact", "담당자 정보를 수정했습니다.": "Contact updated.",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",

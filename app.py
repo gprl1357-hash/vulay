@@ -5,7 +5,7 @@ import streamlit as st
 from dotenv import load_dotenv
 
 import advisories, catalog, draft, i18n, kev, mapping, portal
-from db import add_asset, add_customer, connect, get_meta, give_back, take_use, uses_left
+from db import add_asset, add_customer, connect, get_meta, give_back, set_contact, take_use, uses_left
 from seed import seed
 from i18n import kst
 
@@ -131,6 +131,14 @@ elif page == "고객사 등록":
                 st.session_state["flash"] = "자산을 등록했습니다."
                 st.rerun()
 
+    def contact_form(c):
+        cn = st.text_input(t("담당자 이름"), c["contact_name"], key=f"cn{c['id']}")
+        ce = st.text_input(t("담당자 이메일"), c["contact_email"], key=f"ce{c['id']}")
+        if st.button(t("저장"), type="primary"):
+            set_contact(db, c["id"], cn.strip(), ce.strip())
+            st.session_state["flash"] = "담당자 정보를 수정했습니다."
+            st.rerun()
+
     c1, c2, _ = st.columns([2, 2, 3])
     if c1.button(t("새 고객사 등록"), icon=":material/person_add:", width="stretch"):
         st.dialog(t("새 고객사 등록"))(customer_form)()
@@ -149,6 +157,8 @@ elif page == "고객사 등록":
                                      "WHERE p.name=? AND (p.missing=1 OR v.missing=1)", (a["version"], a["product"])).fetchone()
                 st.write(f"{a['product']} {a['version']}" + (t(" ✏️직접 입력") if a["custom"] else "") + (t(" ⚠️목록에서 사라짐") if missing else ""),
                          attrs_of(a["id"]))
+            if st.button(t("담당자 수정"), key=f"edit{c['id']}", icon=":material/edit:"):
+                st.dialog(t("담당자 수정"))(contact_form)(c)
 
 # ───────── 취약점·판정
 elif page == "취약점·판정":

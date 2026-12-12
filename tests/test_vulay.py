@@ -434,7 +434,7 @@ def test_app_without_auth_marks_required_fields(tmp_path, monkeypatch):
     at = run_app(tmp_path, monkeypatch)
     assert not at.exception and at.header
     at.sidebar.radio[1].set_value("고객사 등록").run()
-    assert [b.label for b in at.main.button] == ["새 고객사 등록", "자산 등록"] and not at.text_input  # 평소엔 버튼만
+    assert [b.label for b in at.main.button][:2] == ["새 고객사 등록", "자산 등록"] and not at.text_input  # 평소엔 버튼만
     at.main.button[0].click().run()
     assert [x.label for x in at.text_input] == ["고객사명 :red[*]", "담당자 이름", "담당자 이메일"]
 
@@ -461,3 +461,19 @@ def test_language_change_keeps_menu(tmp_path, monkeypatch):
         at.sidebar.radio[1].set_value(menu).run()
         at.sidebar.radio[0].set_value(lang).run()
         assert at.sidebar.radio[1].value == menu and at.header[0].value == title
+
+
+def test_app_edit_contact(tmp_path, monkeypatch):
+    from db import add_customer, connect
+    at = run_app(tmp_path, monkeypatch)
+    db = connect()
+    cid = add_customer(db, "수정고객", "옛이름", "old@example.com")
+    at.sidebar.radio[1].set_value("고객사 등록").run()
+    at.button(key=f"edit{cid}").click().run()
+    assert [x.value for x in at.text_input] == ["옛이름", "old@example.com"]
+    at.text_input(key=f"cn{cid}").set_value("새이름")
+    next(b for b in at.button if b.label == "저장").click()
+    at.button(key=f"edit{cid}").click()  # AppTest는 팝업 내부 재실행을 흉내내지 못해 함께 누른다
+    at.run()
+    row = db.execute("SELECT contact_name, contact_email FROM customer WHERE id=?", (cid,)).fetchone()
+    assert tuple(row) == ("새이름", "old@example.com")

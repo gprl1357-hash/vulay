@@ -77,6 +77,11 @@ def add_customer(db, name, contact_name, contact_email):
         return None
 
 
+def set_contact(db, customer_id, name, email):
+    with db:
+        db.execute("UPDATE customer SET contact_name=?, contact_email=? WHERE id=?", (name, email, customer_id))
+
+
 def add_asset(db, customer_id, vendor, product, version, custom, attrs):
     with db:
         aid = db.execute("INSERT INTO asset(customer_id,vendor,product,version,custom) VALUES(?,?,?,?,?)",
