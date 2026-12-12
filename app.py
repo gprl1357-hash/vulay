@@ -114,7 +114,7 @@ elif page == "취약점·판정":
     st.caption(f"마지막 수집: {get_meta(db, 'last_collect_at') or '없음'}  {('· 오류: ' + get_meta(db, 'last_collect_error')) if get_meta(db, 'last_collect_error') else ''}")
     advs = db.execute("SELECT * FROM advisory ORDER BY modified DESC").fetchall()
     st.dataframe([{"ID": a["id"], "제목": a["title"], "CVSS": a["cvss_score"], "등급": a["cvss_severity"],
-                   "악용": {1: "확인됨", 0: "미확인", None: "-"}[a["exploited"]], "수정일(KST)": kst(a["modified"]),
+                   "악용": {1: "확인됨", 0: "미확인", None: "-"}[a["exploited"]], "발견일(KST)": kst(a["published"]), "수정일(KST)": kst(a["modified"]),
                    "출처": a["url"]} for a in advs],  # a["url"]은 해당 권고 상세 페이지
                  column_config={"출처": st.column_config.LinkColumn("출처", display_text="Palo Alto Networks Security Advisories")},
                  width='stretch')
