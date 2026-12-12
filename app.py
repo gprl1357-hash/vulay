@@ -1,10 +1,11 @@
 import json
+import os
 
 import streamlit as st
 from dotenv import load_dotenv
 
 import advisories, catalog, draft, i18n, kev, mapping, portal
-from db import connect, get_meta
+from db import connect, get_meta, give_back, take_use, uses_left
 from seed import seed
 from i18n import kst
 
@@ -22,6 +23,38 @@ lang = st.sidebar.radio("언어 / Language", list(LANGS), format_func=LANGS.get,
 t = i18n.translator(lang)
 TR = st.session_state.setdefault("tr", {})  # (언어, 원문) → 번역문. 버튼을 눌러야 Claude를 호출한다
 shown = lambda text: TR.get((lang, text), text)
+required = lambda label: f"{t(label)} :red[*]"  # 필수 입력 표시
+try:
+    AUTH = "auth" in st.secrets  # .streamlit/secrets.toml에 [auth]가 있을 때만 로그인 요구
+except FileNotFoundError:  # secrets 파일 자체가 없음
+    AUTH = False
+ACCOUNT, FREE = None, False  # FREE: 횟수 제한 대상
+if AUTH:
+    if not st.user.is_logged_in:
+        st.title("Vulay")
+        if st.button(t("Microsoft로 로그인")):
+            st.login("microsoft")
+        st.stop()
+    ACCOUNT = str(st.user.get("email") or st.user.get("preferred_username") or st.user.get("sub") or "").lower()
+    if not ACCOUNT:
+        st.error(t("계정 정보를 읽을 수 없어 사용할 수 없습니다."))
+        st.stop()
+    paid = {x.strip().lower() for x in os.environ.get("VULAY_PAID_ACCOUNTS", "").split(",") if x.strip()}
+    FREE = ACCOUNT not in paid
+    st.sidebar.caption(ACCOUNT)
+    if FREE:
+        st.sidebar.caption(t("무료 플랜: AI 기능 {n}회 남음", n=uses_left(db, ACCOUNT)))
+    st.sidebar.button(t("로그아웃"), on_click=st.logout)
+
+
+def spend():
+    """AI 호출 전 1회 차감. 남은 횟수가 없으면 안내하고 False."""
+    if not FREE or take_use(db, ACCOUNT):
+        return True
+    st.error(t("무료 플랜의 AI 기능 3회를 모두 사용했습니다."))
+    return False
+
+
 MENUS = list(i18n.MENU_DESC)
 page = st.sidebar.radio(t("메뉴"), MENUS, format_func=t, captions=[t(i18n.MENU_DESC[m]) for m in MENUS])
 st.sidebar.caption(f"{t('포털')}: {PORTAL['name']}\n\n{t('허용 도메인')}: {PORTAL['allowed_domain']}")
@@ -57,20 +90,21 @@ elif page == "고객사 등록":
     existing = [r["name"] for r in db.execute("SELECT name FROM customer ORDER BY id")]
     target = st.selectbox(t("고객사"), ["(새 고객사)"] + existing, format_func=t)
     if target == "(새 고객사)":
-        name = st.text_input(t("고객사명"))
+        name = st.text_input(required("고객사명"))
         c1, c2 = st.columns(2)
         cn, ce = c1.text_input(t("담당자 이름")), c2.text_input(t("담당자 이메일"))
+    st.caption(f":red[*] {t('필수 입력')}")
     st.subheader(t("자산 추가"))
     vendor = st.selectbox(t("벤더"), [PORTAL["vendor"]])
     prods = [r["name"] for r in db.execute("SELECT name FROM catalog_product WHERE missing=0 ORDER BY name")]
     if not prods:
         st.warning(t("카탈로그가 비어 있습니다. '카탈로그' 메뉴에서 먼저 동기화하세요."))
-    product = st.selectbox(t("제품"), prods)
+    product = st.selectbox(required("제품"), prods)
     vers = [r["version"] for r in db.execute(
         "SELECT v.version FROM catalog_version v JOIN catalog_product p ON p.id=v.product_id WHERE p.name=? AND v.missing=0", (product,))]
-    pick = st.selectbox(t("버전"), vers + ["직접 입력"], format_func=t)
+    pick = st.selectbox(required("버전"), vers + ["직접 입력"], format_func=t)
     custom = pick == "직접 입력"
-    version = st.text_input(t("버전 직접 입력")) if custom else pick
+    version = st.text_input(required("버전 직접 입력")) if custom else pick
     st.caption(t("구성 속성(key=value, 한 줄에 하나). Prisma Access는 dataplane_panos=11.2.7-h20 처럼 데이터플레인 PAN-OS 버전 필요."))
     attr_text = st.text_area(t("구성 속성"), placeholder="auth_method=SAML\nidp=Entra ID")
     if st.button(t("저장")):
@@ -174,11 +208,24 @@ elif page == "취약점·판정":
         if st.button(t("번역 (보안 용어집 적용)")):  # 권고 요약·영향 조건·판정 근거를 화면 언어로 번역
             texts = [x for x in (a["summary"], a["conditions_text"]) if x] + [
                 r["reason"] for r in db.execute("SELECT reason FROM verdict WHERE advisory_id=?", (sel,))]
-            try:
-                for x in texts:
-                    TR[(lang, x)] = draft.translate(x, lang)
-            except Exception as e:
-                st.error(f"{t('번역 실패')}: {type(e).__name__}: {e}")
+            todo = []
+            for x in texts:
+                hit = draft.cached_translation(db, x, lang)
+                if hit is None:
+                    todo.append(x)
+                else:
+                    TR[(lang, x)] = hit
+            if todo and spend():  # 새로 번역할 것이 있을 때만 API 호출·횟수 차감
+                done = 0
+                try:
+                    for x in todo:
+                        TR[(lang, x)] = draft.translate(x, lang)
+                        draft.save_translation(db, x, lang, TR[(lang, x)])
+                        done += 1
+                except Exception as e:
+                    if FREE and not done:
+                        give_back(db, ACCOUNT)
+                    st.error(f"{t('번역 실패')}: {type(e).__name__}: {e}")
         if any((lang, a[k]) in TR for k in ("summary", "conditions_text") if a[k]):
             st.caption(f"🌐 {t('번역본')} — {t('번역 (보안 용어집 적용)')}")
         st.write(shown(a["summary"]))
@@ -199,13 +246,15 @@ elif page == "취약점·판정":
             st.markdown(f"**{v['name']}** {EMOJI[v['result']]} {t(v['result'])}")
             # 자산(" | ")은 항목으로, 자산 안의 근거("; ")는 줄바꿈으로
             st.caption("\n".join("- " + x.replace("; ", "  \n  ↳ ") for x in shown(v["reason"]).split(" | ")))
-            if v["result"] != "not_affected" and st.button(t("초안 생성"), key=f"d{v['customer_id']}"):
+            if v["result"] != "not_affected" and st.button(t("초안 생성"), key=f"d{v['customer_id']}") and spend():
                 cust = dict(db.execute("SELECT * FROM customer WHERE id=?", (v["customer_id"],)).fetchone())
                 assets = [{k: x[k] for k in ("product", "version", "attrs")} for x in assets_of(cust["id"])]
                 inp = draft.build_input(dict(a), rows, cust, assets, v["result"], v["reason"])
                 try:
                     body = draft.generate(inp, lang=mail_lang)
                 except Exception as e:
+                    if FREE:
+                        give_back(db, ACCOUNT)
                     st.error(f"{t('초안 생성 실패')}: {type(e).__name__}: {e}")
                     st.stop()
                 notes = []

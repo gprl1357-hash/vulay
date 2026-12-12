@@ -388,3 +388,51 @@ def test_column_help_has_english():
     import i18n
     assert [k for k, v in i18n.COL_HELP.items() if v not in i18n.EN] == []
     assert list(i18n.COL_HELP) == ["ID", "제목", "CVSS", "등급", "악용", "KEV", "KEV 기한", "KEV 원문", "발견일(KST)", "수정일(KST)", "출처"]
+
+
+def test_free_plan_limit_and_refund(db):
+    from db import give_back, take_use, uses_left
+    assert [take_use(db, "a@x.com") for _ in range(4)] == [True, True, True, False]
+    assert uses_left(db, "a@x.com") == 0 and uses_left(db, "b@x.com") == 3
+    give_back(db, "a@x.com")
+    assert uses_left(db, "a@x.com") == 1
+    give_back(db, "b@x.com")
+    assert uses_left(db, "b@x.com") == 3
+
+
+def test_translation_cache_skips_api(db):
+    assert draft.cached_translation(db, "SAML bypass", "en") == "SAML bypass"
+    assert draft.cached_translation(db, "SAML bypass", "ko") is None
+    draft.save_translation(db, "SAML bypass", "ko", "SAML 우회")
+    assert draft.cached_translation(db, "SAML bypass", "ko") == "SAML 우회"
+    assert draft.cached_translation(db, "수정 전", "en") is None
+
+
+# --- 앱 화면: 로그인·필수 표시 (st.user는 가짜) ---
+def run_app(tmp_path, monkeypatch, user=None):
+    import streamlit as st
+    from streamlit.testing.v1 import AppTest
+    monkeypatch.setenv("VULAY_DB", str(tmp_path / "app.db"))
+    at = AppTest.from_file(str(Path(__file__).parent.parent / "app.py"), default_timeout=30)
+    if user is not None:
+        class User(dict):
+            is_logged_in = bool(user)
+        monkeypatch.setattr(st, "user", User(user))
+        at.secrets["auth"] = {"cookie_secret": "x"}
+    return at.run()
+
+
+def test_app_login_gate_and_free_plan(tmp_path, monkeypatch):
+    at = run_app(tmp_path, monkeypatch, user={})
+    assert [b.label for b in at.button] == ["Microsoft로 로그인"] and not at.header
+    at = run_app(tmp_path, monkeypatch, user={"preferred_username": "A@x.com"})
+    assert not at.exception
+    assert [c.value for c in at.sidebar.caption][:2] == ["a@x.com", "무료 플랜: AI 기능 3회 남음"]
+
+
+def test_app_without_auth_marks_required_fields(tmp_path, monkeypatch):
+    at = run_app(tmp_path, monkeypatch)
+    assert not at.exception and at.header
+    at.sidebar.radio[1].set_value("고객사 등록").run()
+    assert at.text_input[0].label == "고객사명 :red[*]"
+    assert "담당자 이름" in [x.label for x in at.text_input]

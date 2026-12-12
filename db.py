@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS catalog_version(
 CREATE TABLE IF NOT EXISTS kev(
   cve_id TEXT PRIMARY KEY, date_added TEXT, due_date TEXT, ransomware TEXT,
   required_action TEXT, name TEXT, vendor_project TEXT, product TEXT, notes TEXT);
+CREATE TABLE IF NOT EXISTS translation(lang TEXT, src TEXT, out TEXT, PRIMARY KEY(lang, src));
+CREATE TABLE IF NOT EXISTS usage(account TEXT PRIMARY KEY, used INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS customer(
   id INTEGER PRIMARY KEY, name TEXT UNIQUE, contact_name TEXT, contact_email TEXT);
@@ -42,6 +44,27 @@ def connect(path=None):
     if "notes" not in [r[1] for r in db.execute("PRAGMA table_info(kev)")]:  # notes 열 없이 만든 기존 DB
         db.execute("ALTER TABLE kev ADD COLUMN notes TEXT")
     return db
+
+
+FREE_LIMIT = 3  # 무료 플랜: 계정당 AI 기능(초안 생성·번역) 횟수
+
+
+def take_use(db, account, limit=FREE_LIMIT):
+    """남은 횟수가 있으면 1회 차감하고 True. 한 UPDATE로 처리해 동시에 눌러도 넘지 않는다."""
+    with db:
+        db.execute("INSERT OR IGNORE INTO usage VALUES(?,0)", (account,))
+        return db.execute("UPDATE usage SET used=used+1 WHERE account=? AND used<?", (account, limit)).rowcount == 1
+
+
+def give_back(db, account):
+    """AI 호출이 실패하면 차감한 1회를 돌려준다."""
+    with db:
+        db.execute("UPDATE usage SET used=used-1 WHERE account=? AND used>0", (account,))
+
+
+def uses_left(db, account, limit=FREE_LIMIT):
+    r = db.execute("SELECT used FROM usage WHERE account=?", (account,)).fetchone()
+    return limit - (r[0] if r else 0)
 
 
 def set_meta(db, key, value):

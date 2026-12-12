@@ -4,3 +4,4 @@ requests
 anthropic
 python-dotenv
 pytest
+authlib  # Microsoft 로그인(st.login)에 필요

@@ -136,7 +136,7 @@ def research(body, inp, advisory_url, client=None, model=None, lang="ko"):
     for _ in range(3):  # 서버 검색이 길어지면 pause_turn으로 끊겨 이어서 요청
         msg = client.messages.create(
             model=model or os.environ["CLAUDE_MODEL"], max_tokens=4000, system=system, messages=messages,
-            tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 3, "allowed_domains": RESEARCH_DOMAINS}])
+            tools=[{"type": "web_search_20250305", "name": "web_search", "max_uses": 2, "allowed_domains": RESEARCH_DOMAINS}])
         blocks += msg.content
         if getattr(msg, "stop_reason", None) != "pause_turn":
             break
@@ -188,6 +188,19 @@ def translate(text, target, client=None, model=None):
                "- Use standard security terminology consistently, following this glossary (English = Korean):\n" + glossary_text(),
         messages=[{"role": "user", "content": f"<text>\n{text}\n</text>"}])
     return "".join(b.text for b in msg.content if b.type == "text").strip()
+
+
+def cached_translation(db, text, target):
+    """API 없이 알 수 있는 번역: 영어로 보는데 한글이 없으면 원문, 아니면 DB에 보관한 것. 없으면 None."""
+    if target == "en" and not re.search("[가-힣]", text):
+        return text
+    r = db.execute("SELECT out FROM translation WHERE lang=? AND src=?", (target, text)).fetchone()
+    return r[0] if r else None
+
+
+def save_translation(db, text, target, out):
+    with db:
+        db.execute("INSERT OR REPLACE INTO translation VALUES(?,?,?)", (target, text, out))
 
 
 def to_eml(subject, to_addr, body):
