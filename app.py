@@ -324,7 +324,7 @@ elif page == "취약점·판정":
                 except Exception as e:
                     if FREE and not done:
                         give_back(db, ACCOUNT)
-                    st.error(f"{t('번역 실패')}: {type(e).__name__}: {e}")
+                    st.error(f"{t('번역 실패')}: {type(e).__name__}: {t(str(e))}")
         if any((lang, a[k]) in TR for k in ("summary", "conditions_text") if a[k]):
             st.caption(f"🌐 {t('번역본')} — {t('번역 (보안 용어집 적용)')}")
         st.write(shown(a["summary"]))
@@ -354,7 +354,7 @@ elif page == "취약점·판정":
                 except Exception as e:
                     if FREE:
                         give_back(db, ACCOUNT)
-                    st.error(f"{t('초안 생성 실패')}: {type(e).__name__}: {e}")
+                    st.error(f"{t('초안 생성 실패')}: {type(e).__name__}: {t(str(e))}")
                     st.stop()
                 notes = []
                 if draft.unresolved(body):  # '확인 필요'가 남으면 벤더 자료를 추가 조사
@@ -389,6 +389,9 @@ else:
         for w in json.loads(d["warnings"] or "[]"):
             st.warning(i18n.warning(w, lang))
         body = st.text_area(t("본문 (수정 가능)"), d["body"], height=420, key=f"b{i}{d['updated_at']}")
+        missing = draft.missing_sections(body)
+        if missing:
+            st.error(f"{t('빠지거나 빈 섹션이 있어 승인·내보내기를 할 수 없습니다. 본문을 채우거나 초안을 다시 생성하세요.')} ({', '.join(missing)})")
         k = (d["advisory_id"], d["customer_id"])
         c1, c2, c3 = st.columns(3)
         for col, status in zip((c1, c2, c3), ("저장(초안)", "승인", "반려")):
@@ -396,11 +399,13 @@ else:
                 if status == "승인" and draft.unresolved(body):
                     st.error(t("'확인 필요' 항목이 남아 있어 승인할 수 없습니다. 본문을 채우거나 지워 주세요."))
                     continue
+                if status == "승인" and missing:
+                    continue
                 db.execute("UPDATE draft SET body=?, status=?, updated_at=? WHERE advisory_id=? AND customer_id=?",
                            (body, "초안" if status.startswith("저장") else status, draft.now(), *k))
                 db.commit()
                 st.rerun()
-        if d["status"] == "승인" and not draft.unresolved(body):  # 승인 뒤 고친 본문도 검사
+        if d["status"] == "승인" and not draft.unresolved(body) and not missing:  # 승인 뒤 고친 본문도 검사
             st.subheader(t("내보내기 (실제 발송은 하지 않음)"))
             st.code(body, language=None)  # 우측 상단 복사 버튼
             st.download_button(t(".eml 저장"), draft.to_eml(f"{draft.SUBJECT[draft.lang_of(body)]} {d['advisory_id']} {d['title']}", d["contact_email"], body),

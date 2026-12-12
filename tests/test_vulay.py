@@ -512,3 +512,52 @@ def test_app_edit_asset_keeps_and_changes_values(tmp_path, monkeypatch):
     at.run()
     got = dict(tuple(r) for r in db.execute("SELECT key,value FROM asset_attr WHERE asset_id=?", (aid,)))
     assert got == {"platform": "M-Series", "auth_method": "SAML, RADIUS", "idp": "Entra ID", "note": "keep"}
+
+
+# --- 잘린 응답·누락 섹션 ---
+class CutClient:
+    def __init__(self, text="잘린 문장 9183-"):
+        self.text, self.messages = text, self
+
+    def create(self, **kw):
+        from types import SimpleNamespace as NS
+        return NS(content=[NS(type="text", text=self.text)], stop_reason="max_tokens")
+
+
+@pytest.mark.parametrize("call", [
+    lambda: draft.generate({"advisory": {}, "customer": {}}, CutClient(), "m"),
+    lambda: draft.research("원본 [확인 필요: x]", {}, "u", CutClient("<email>반쯤"), "m"),
+    lambda: draft.translate("Denial of Service", "ko", CutClient("서비스"), "m")])
+def test_truncated_response_is_rejected(call):
+    with pytest.raises(draft.Truncated):
+        call()
+
+
+def test_missing_sections():
+    full = draft.finalize(GOOD, "https://u")
+    assert draft.missing_sections(full) == [] and draft.missing_sections(draft.finalize(GOOD_EN, "https://u", "en")) == []
+    cut = draft.finalize(GOOD.split("■ 요청 사항")[0], "https://u")
+    assert draft.missing_sections(cut) == ["■ 요청 사항"]
+    assert draft.missing_sections(draft.finalize(GOOD.split("■ 요청 사항")[0] + "■ 요청 사항", "https://u")) == ["■ 요청 사항"]
+
+
+@pytest.mark.parametrize("body,status", [("cut", "초안"), ("cut", "승인"), ("full", "초안")])
+def test_app_blocks_incomplete_draft(tmp_path, monkeypatch, body, status):
+    from db import connect
+    at = run_app(tmp_path, monkeypatch)
+    db = connect()
+    text = draft.finalize(GOOD.replace("[확인 필요: 적용 여부]", "x"), "https://u")
+    if body == "cut":
+        text = draft.finalize(text.split("■ 요청 사항")[0], "https://u")
+    with db:
+        db.execute("INSERT INTO advisory(id,title,url) VALUES('CVE-T','t','https://u')")
+        db.execute("INSERT INTO draft VALUES('CVE-T',1,?,?,'[]','2026-01-01T00:00:00+00:00')", (text, status))
+    at.sidebar.radio[1].set_value("초안 검토").run()
+    next(b for b in at.button if b.label == "승인").click().run()
+    now = db.execute("SELECT status FROM draft").fetchone()[0]
+    exported = [s.value for s in at.subheader if "내보내기" in s.value]
+    assert not at.exception
+    if body == "full":
+        assert now == "승인" and exported
+    else:
+        assert now == status and not exported

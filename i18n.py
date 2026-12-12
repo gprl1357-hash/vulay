@@ -125,6 +125,10 @@ EN = {
     "SAML 통합 로그인": "SAML sign-on", "LDAP": "LDAP", "RADIUS": "RADIUS", "TACACS+": "TACACS+",
     "장비 자체 계정": "Local device accounts", "통합 로그인 서비스": "Single sign-on service",
     "직접 입력 (전문가용)": "Manual entry (advanced)", "구성 속성 (key=value, 한 줄에 하나)": "Attributes (key=value, one per line)",
+    "빠지거나 빈 섹션이 있어 승인·내보내기를 할 수 없습니다. 본문을 채우거나 초안을 다시 생성하세요.":
+        "A section is missing or empty, so the draft cannot be approved or exported. Complete the body or generate it again.",
+    "응답이 길이 제한에서 잘렸습니다 (max_tokens)": "The response was cut off at the length limit (max_tokens)",
+    "응답이 길이 제한에서 잘렸습니다 (model_context_window_exceeded)": "The response was cut off at the length limit (model_context_window_exceeded)",
     "초안이 없습니다.": "No drafts.", "초안": "Draft", "본문 (수정 가능)": "Body (editable)",
     "저장(초안)": "Save (draft)", "승인": "Approve", "반려": "Reject",
     "내보내기 (실제 발송은 하지 않음)": "Export (nothing is actually sent)", ".eml 저장": "Save .eml",
