@@ -119,7 +119,8 @@ elif page == "고객사 등록":
         else:
             version = pick
 
-        qualified = db.execute("SELECT 1 FROM advisory_affected WHERE product=? AND affected_raw LIKE '% on %'", (product,)).fetchone()
+        qualified = db.execute("SELECT 1 FROM advisory_affected WHERE (product=? OR product LIKE ? || ' - %') AND affected_raw LIKE '% on %'",
+                              (product, product)).fetchone()
         kind = questions.platform_kind(product or "", qualified)
         auth = questions.asks_auth(product or "")
         shown_keys = (["platform"] if kind else []) + (["dataplane_panos"] if product == "Prisma Access" else []) \

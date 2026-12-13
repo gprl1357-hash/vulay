@@ -81,6 +81,12 @@ def version_status(ver, affected_raw, attrs):
         return (AFF, f"{ver} ∈ {affected_raw}") if clauses else (NOT, "플랫폼 한정 조건에 해당하지 않음")
     # 같은 브랜치(X.Y)에서 패치 번호가 같거나 큰 가장 가까운 임계값 하나와만 비교
     cand = [c for c in highs if c[1][:2] == v[:2] and c[1][2] >= v[2]]
+    if not cand and not any(c[1][:2] == v[:2] for c in highs):
+        # 브랜치 없이 적힌 임계값(Prisma Browser, 'X 0' 라벨): 모두보다 낮으면 수정 전, 사이면 단정하지 않는다
+        if v < min(c[1] for c in highs):
+            return AFF, f"{ver} ∈ {affected_raw}"
+        if v < max(c[1] for c in highs):
+            return UNK, f"{ver}가 나열된 수정 버전 계열 사이라 알 수 없음({affected_raw})"
     if not cand:
         return NOT, f"{ver}는 이 브랜치의 모든 수정 버전보다 높음"
     op, t, ts, _ = min(cand, key=lambda c: c[1])
@@ -99,10 +105,16 @@ def judge_asset(asset, rows, conds, text=""):
     prod, attrs = asset["product"], {k.lower(): v for k, v in asset["attrs"].items()}
     prows = [r for r in rows if r["product"].lower() == prod.lower()]
     if not prows:
+        # 카탈로그 이름이 '제품', 권고 라벨이 '제품 - 구성 요소'인 경우. 한 단어('Idira')는 브랜드명이라 묶지 않는다.
+        parts = sorted({r["product"] for r in rows if r["product"].lower().startswith(prod.lower() + " - ")})
+        if parts and len(prod.split()) > 1:
+            res = [judge_asset({**asset, "product": p}, rows, conds, text) for p in parts]
+            st, why = max(res, key=lambda r: _RANK[r[0]])
+            return st, why + (" (구성 요소 사용 여부 확인 필요)" if st == AFF else "")
         if re.search(rf"(?<!\w){re.escape(prod)}(?!\w)", text or "", re.I):  # 본문에만 언급된 제품은 단정하지 않는다
             return UNK, f"{prod}는 영향 제품 목록에 없으나 권고 본문/영향 조건에서 언급됨 — 확인 필요"
         return NOT, f"{prod}는 이 권고의 영향 제품 목록에 없음"
-    branched = [r for r in prows if r["branch"]]
+    branched = [r for r in prows if r["branch"] not in ("", "0")]  # 'X 0' 라벨은 브랜치가 아니다
     ver = asset["version"]
     if prod.lower() == "prisma access" and branched:
         ver = attrs.get("dataplane_panos")

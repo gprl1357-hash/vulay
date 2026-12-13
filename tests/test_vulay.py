@@ -561,3 +561,25 @@ def test_app_blocks_incomplete_draft(tmp_path, monkeypatch, body, status):
         assert now == "승인" and exported
     else:
         assert now == status and not exported
+
+
+# --- 브랜치 없는 임계값·구성 요소 라벨 ---
+@pytest.mark.parametrize("ver,aff,exp", [
+    ("1.1.1000000", "< 1.1.1002202", "affected"), ("1.1.1002202", "< 1.1.1002202", "not_affected"),
+    ("1.0.5", "< 1.1.3701", "affected"), ("150.0.0.1", "< 157.19.5.51", "affected"), ("158.0.0.1", "< 157.19.5.51", "not_affected"),
+    ("14.0", "< 15.0.3.21, < 15.2.2.17", "affected"), ("15.1.0", "< 15.0.3.21, < 15.2.2.17", "under_investigation"),
+    ("15.3.0", "< 15.0.3.21, < 15.2.2.17", "not_affected")])
+def test_version_status_without_branch(ver, aff, exp):
+    assert mapping.version_status(ver, aff, {})[0] == exp
+
+
+def test_component_labels_and_zero_branch():
+    r = lambda product, branch, aff: {"product": product, "branch": branch, "affected_raw": aff}
+    rows = [r("Idira PAM - PVWA", "15.2", "< 15.2.4"), r("Idira PAM - Digital Vault", "15.2", "< 15.2.6"),
+            r("Idira - Connector", "0", "< 1.1.1002202")]
+    judge = lambda product, ver: mapping.judge_asset({"product": product, "version": ver, "attrs": {}}, rows, [])
+    st, why = judge("Idira PAM", "15.2.5")  # 한 구성 요소라도 영향이면 영향
+    assert st == "affected" and "Digital Vault" in why and "구성 요소" in why
+    assert judge("Idira PAM", "15.2.6")[0] == "not_affected"
+    assert judge("Idira - Connector", "1.1.1000000")[0] == "affected"
+    assert judge("Idira", "1.0")[0] != "affected"  # 브랜드명만으로는 묶지 않는다
