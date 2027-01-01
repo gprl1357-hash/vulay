@@ -83,6 +83,7 @@ def collect(db, portal, fetch, n=10):
         if not isinstance(items, list):
             raise PortalError("/json 응답이 배열이 아님 — 구조 변경 가능성")
         items = sorted((i for i in items if isinstance(i, dict) and "ID" in i), key=lambda i: i.get("updated", ""), reverse=True)[:n]
+        fetched = []
         for it in items:
             if not re.fullmatch(r"[A-Za-z0-9._-]+", it["ID"]):
                 errors.append(f"{it['ID']}: 비정상 ID 건너뜀")
@@ -92,9 +93,11 @@ def collect(db, portal, fetch, n=10):
                 durl, detail = fetch(f"/json/{it['ID']}")
             except requests.RequestException as e:
                 errors.append(f"{it['ID']}: 상세 조회 실패({e}) — 목록 필드만 저장")
-            adv, rows = normalize(it, detail, portal["name"], list_url, durl, now)
-            _save(db, adv, rows)
-        db.commit()
+            fetched.append(normalize(it, detail, portal["name"], list_url, durl, now))
+        # 요청을 다 끝낸 뒤 한 번에 저장: 네트워크를 기다리는 동안 쓰기 잠금을 잡으면 다른 실행이 'database is locked'
+        with db:
+            for adv, rows in fetched:
+                _save(db, adv, rows)
     except PortalError as e:
         set_meta(db, "last_collect_error", f"{now} {e}")
         raise

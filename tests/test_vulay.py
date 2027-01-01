@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -157,6 +158,22 @@ def test_collect_aborts_and_logs_on_redirect(db):
         advisories.collect(db, PORTAL, portal.make_fetcher(PORTAL, s))
     from db import get_meta
     assert "허용 도메인" in get_meta(db, "last_collect_error")
+
+
+def test_collect_holds_no_write_lock_while_fetching(tmp_path):
+    path = str(tmp_path / "l.db")
+    d = connect(path)
+    other = sqlite3.connect(path, timeout=0)  # 수집 중에 들어온 다른 실행
+
+    def fetch(p):
+        if p == "/json":
+            return "u", [{"ID": "CVE-2026-1"}, {"ID": "CVE-2026-2"}]
+        with other:
+            other.execute("INSERT OR REPLACE INTO meta VALUES('other',?)", (p,))
+        return "u", None
+
+    assert advisories.collect(d, PORTAL, fetch)[0] == 2
+    assert other.execute("SELECT COUNT(*) FROM advisory").fetchone()[0] == 2
 
 
 # --- 카탈로그 ---
